@@ -4,7 +4,7 @@ sidebar_position: 10
 
 # Roadmap
 
-GRAPES Hub follows a 3-year strategic roadmap for AI-powered GitHub automation.
+GRAPES Hub follows a 3-year strategic roadmap for AI-powered Git automation (GitHub and GitLab).
 
 ## Current Status: Year 1 Complete! 🎉
 

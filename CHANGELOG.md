@@ -5,6 +5,36 @@ All notable changes to GRAPES Hub will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added - GitLab support
+- GitLab CI/CD pipeline (`.gitlab-ci.yml`, `.gitlab/ci/*.yml`) mirroring the GitHub
+  workflows: image build to the GitLab Container Registry, evaluation, Trivy
+  scanning and SBOMs, GitLab Secret Detection, GitLab Pages docs, releases via the
+  Generic Package Registry, ADR index, and scheduled housekeeping
+- `renovate.json` and a scheduled Renovate job for dependency updates on GitLab
+- `.triage-policies.yml` (gitlab-triage) for stale issue/MR handling
+- GitLab issue and merge request templates, generated from the `.github/` sources by
+  `scripts/sync-templates.mjs`
+- `scripts/lib/git-provider.sh` for provider detection (GitHub/GitLab, self-hosted)
+- `scripts/gitlab-mr-comment.mjs`, `gitlab-auto-label.mjs`, `sync-labels.mjs`,
+  `release-notes.sh`, `npm-install.sh`
+- `docs/repo-info.cjs` for provider-neutral docs links
+- `make provider` and `make login` targets
+- Platform guide (`docs/docs/platforms.md`) and ADR 0003
+
+### Changed
+- Project name expansion is now "Git Remote AI Powered Evaluation Solution"
+- `CODEOWNERS` moved to the repository root so GitHub and GitLab both read it
+- `scripts/wiki-sync.sh` works on GitHub and GitLab wikis, pushes the wiki's actual
+  default branch instead of a hardcoded `master`, and cleans up its temp directory
+- Docs site links and edit URLs resolve from the detected provider
+- pre-commit validates GitHub workflows, GitLab CI and Renovate config
+
+### Fixed
+- Committed the generated ADR index (`docs/docs/adr.md`, `.adr/README.md`) that the
+  docs sidebar references; it was previously never committed
+
 ## [1.0.0] - 2025-11-12
 
 ### Added - Year 1 Complete

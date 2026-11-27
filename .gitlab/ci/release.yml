@@ -1,0 +1,90 @@
+# Releases. Mirrors .github/workflows/release.yml.
+#
+# Trigger: push a tag like v1.2.3 (git tag v1.2.3 && git push origin v1.2.3,
+# or create it in Code > Tags). The image for the tag is published by
+# `build-image` in build.yml.
+#
+# Artifacts are uploaded to the project's Generic Package Registry, then
+# attached to a GitLab Release.
+
+release-package:
+  stage: release
+  image: $NODE_IMAGE
+  interruptible: false
+  variables:
+    # Full history is needed for release notes (previous tag lookup).
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+  needs:
+    - job: build-image
+      optional: true
+  script:
+    - |
+      set -eu
+      VERSION="${CI_COMMIT_TAG#v}"
+      NAME="grapes-hub-v${VERSION}"
+
+      mkdir -p release/grapes-hub
+      for f in README.md LICENSE CONTRIBUTING.md CODEOWNERS .env.example Makefile \
+               package.json requirements.txt .gitlab-ci.yml renovate.json; do
+        [ -e "$f" ] && cp "$f" release/grapes-hub/
+      done
+      for d in .github .gitlab containers scripts eval src tests .adr; do
+        [ -d "$d" ] && cp -r "$d" release/grapes-hub/
+      done
+
+      tar -czf "${NAME}.tar.gz" -C release grapes-hub
+      sha256sum "${NAME}.tar.gz" > "${NAME}.tar.gz.sha256"
+
+      bash scripts/release-notes.sh "$VERSION" release_notes.md
+
+      # Upload to the Generic Package Registry.
+      PKG="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/grapes-hub/${VERSION}"
+      for f in "${NAME}.tar.gz" "${NAME}.tar.gz.sha256"; do
+        curl --fail --silent --show-error \
+          --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+          --upload-file "$f" "${PKG}/${f}"
+      done
+      echo "Uploaded ${NAME}.tar.gz to ${PKG}"
+
+      # GitLab only expands plain $VAR in `release:` fields (no ${VAR#v}), so
+      # hand the bare version to create-release through a dotenv report.
+      echo "RELEASE_VERSION=${VERSION}" > release.env
+  artifacts:
+    expire_in: 90 days
+    reports:
+      dotenv: release.env
+    paths:
+      - grapes-hub-v*.tar.gz
+      - grapes-hub-v*.tar.gz.sha256
+      - release_notes.md
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
+# Uses the `release` keyword (requires the release-cli image, or a runner image
+# that provides it). The previous job's artifacts supply the notes.
+create-release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  interruptible: false
+  variables:
+    PKG_URL: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/grapes-hub
+  needs:
+    - job: release-package
+      artifacts: true
+  script:
+    - echo "Creating release $CI_COMMIT_TAG"
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: GRAPES Hub ${CI_COMMIT_TAG}
+    description: release_notes.md
+    assets:
+      links:
+        - name: grapes-hub-${CI_COMMIT_TAG}.tar.gz
+          url: ${PKG_URL}/${RELEASE_VERSION}/grapes-hub-${CI_COMMIT_TAG}.tar.gz
+          link_type: package
+        - name: grapes-hub-${CI_COMMIT_TAG}.tar.gz.sha256
+          url: ${PKG_URL}/${RELEASE_VERSION}/grapes-hub-${CI_COMMIT_TAG}.tar.gz.sha256
+          link_type: other
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/

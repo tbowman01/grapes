@@ -83,3 +83,7 @@ trivy-results.json
 
 # OS
 Thumbs.db
+
+# CI caches (GitLab CI)
+.npm/
+.trivycache/

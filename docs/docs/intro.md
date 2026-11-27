@@ -4,9 +4,9 @@ sidebar_position: 1
 
 # Introduction
 
-Welcome to **GRAPES Hub** - GitHub Remote AI Powered Evaluation Solution!
+Welcome to **GRAPES Hub** - Git Remote AI Powered Evaluation Solution!
 
-GRAPES is a production-grade template repository for AI-powered GitHub automations, featuring model evaluation, workflow orchestration, and comprehensive security scanning.
+GRAPES is a production-grade template repository for AI-powered automations on **GitHub and GitLab**, featuring model evaluation, workflow orchestration, and comprehensive security scanning.
 
 ## What is GRAPES?
 
@@ -14,7 +14,7 @@ GRAPES Hub is an **AI-driven automation framework** that provides:
 
 - 🤖 **AI Model Evaluation** - Automated testing and evaluation using Promptfoo
 - 🔐 **Security Scanning** - Trivy, SBOM generation, and secrets detection
-- ⚡ **CI/CD Workflows** - Containerized automation with GitHub Actions
+- ⚡ **CI/CD Workflows** - Containerized automation with GitHub Actions or GitLab CI/CD
 - 📊 **Reporting** - Visual dashboards, cost tracking, and baseline comparison
 - 📦 **Multi-Provider Support** - Ollama, OpenAI, Anthropic, Azure, Bedrock
 
@@ -63,9 +63,9 @@ Automated code reviews and evaluations with 40+ test cases across:
 GRAPES uses a **containerized architecture** with:
 
 - **Distroless containers** for security
-- **GitHub Actions** for CI/CD
+- **GitHub Actions** or **GitLab CI/CD** for CI/CD (see [GitHub & GitLab](platforms))
 - **Promptfoo** for evaluations
-- **GitHub Container Registry** for images
+- **GitHub Container Registry** or **GitLab Container Registry** for images
 
 ## Next Steps
 

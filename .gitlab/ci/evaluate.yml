@@ -1,0 +1,57 @@
+# AI model evaluation with Promptfoo. Mirrors .github/workflows/evaluate.yml.
+#
+# Runs on: MRs touching eval/, the nightly schedule (SCHEDULE=nightly-eval),
+# and manual "Run pipeline" with EVAL_MODEL_PROVIDER chosen from the dropdown.
+# Provider secrets (OPENAI_API_KEY, ANTHROPIC_API_KEY) come from masked
+# CI/CD variables.
+
+variables:
+  EVAL_MODEL_PROVIDER:
+    value: ollama
+    options: [ollama, openai, anthropic]
+    description: Model provider for evaluation runs.
+
+evaluate:
+  stage: evaluate
+  image: $NODE_IMAGE
+  cache:
+    key: npm-$CI_COMMIT_REF_SLUG
+    paths: [.npm/]
+  script:
+    - bash scripts/npm-install.sh .
+    - cd eval && npx --yes promptfoo@latest eval -c promptfoo.yaml
+  after_script:
+    - |
+      mkdir -p eval/output
+      {
+        echo "## 🧪 AI Evaluation Results"
+        echo
+        echo "**Provider:** \`${EVAL_MODEL_PROVIDER}\`"
+        if [ -f eval/output/latest.json ]; then
+          echo "**Status:** results available"
+        else
+          echo "**Status:** ⚠️ no results file produced"
+        fi
+        echo
+        echo "📊 Detailed results: [job artifacts](${CI_JOB_URL}/artifacts/browse/eval/output/)"
+      } > eval/output/summary.md
+    # Sticky MR comment; skipped (exit 3) without GITLAB_API_TOKEN or outside MRs.
+    - node scripts/gitlab-mr-comment.mjs eval/output/summary.md || [ $? -eq 3 ]
+  # Matches `continue-on-error: true` on the GitHub workflow: a failing eval is
+  # surfaced as a warning rather than blocking the pipeline.
+  allow_failure: true
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - eval/output/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "nightly-eval"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - eval/**/*
+        - .gitlab/ci/evaluate.yml
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual

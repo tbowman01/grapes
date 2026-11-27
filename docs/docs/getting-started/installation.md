@@ -17,7 +17,7 @@ Before installing GRAPES, ensure you have:
 - **Make** (usually pre-installed on Linux/macOS)
 
 ### Optional
-- **GitHub CLI** (`gh`) for enhanced GitHub integration
+- **GitHub CLI** (`gh`) or **GitLab CLI** (`glab`) for enhanced platform integration
 - **Ollama** for local AI model inference
 
 ## Installation Steps
@@ -25,9 +25,16 @@ Before installing GRAPES, ensure you have:
 ### 1. Clone the Repository
 
 ```bash
+# GitHub
 git clone https://github.com/tbowman01/grapes.git
+# or GitLab (use your own project URL)
+git clone https://gitlab.com/<namespace>/grapes.git
+
 cd grapes
 ```
+
+GRAPES detects whether it is on GitHub or GitLab automatically; run
+`make provider` to confirm. See [GitHub & GitLab](../platforms) for platform setup.
 
 ### 2. Run Initial Setup
 
@@ -46,8 +53,9 @@ Edit `.env` with your specific configuration:
 
 ```bash
 # Image settings
+# GitHub: ghcr.io   |   GitLab: registry.gitlab.com
 IMAGE_REGISTRY=ghcr.io
-IMAGE_OWNER=your-github-username
+IMAGE_OWNER=your-github-username-or-gitlab-namespace
 IMAGE_NAME=grapes/automation-runner
 IMAGE_TAG=latest
 

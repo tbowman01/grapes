@@ -13,10 +13,10 @@ GRAPES uses `.env` for configuration. Copy `.env.example` to `.env` and customiz
 ### Container Image Settings
 
 ```bash
-# Image registry (ghcr.io, docker.io, etc.)
+# Image registry (ghcr.io, registry.gitlab.com, docker.io, etc.)
 IMAGE_REGISTRY=ghcr.io
 
-# Your GitHub username or organization
+# Your GitHub username/organization or GitLab namespace
 IMAGE_OWNER=your-username
 
 # Image name
@@ -161,6 +161,12 @@ testConfig:
   maxConcurrency: 3
   timeout: 30000
 ```
+
+## CI/CD Configuration
+
+GRAPES ships both GitHub Actions workflows (`.github/workflows/`) and a GitLab
+CI pipeline (`.gitlab-ci.yml`, `.gitlab/ci/`). Platform setup, required tokens
+and schedules for GitLab are covered in [GitHub & GitLab](../platforms).
 
 ## GitHub Actions Configuration
 

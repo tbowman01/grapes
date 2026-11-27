@@ -1,4 +1,4 @@
-.PHONY: help image push sbom scan eval report cost-report baseline-compare docs-install docs-dev docs-build clean lint format test
+.PHONY: help provider login image push sbom scan eval report cost-report baseline-compare docs-install docs-dev docs-build clean lint format test
 
 # Load environment variables from .env if it exists
 ifneq (,$(wildcard ./.env))
@@ -7,6 +7,8 @@ ifneq (,$(wildcard ./.env))
 endif
 
 # Default values if not set in .env
+# GitHub: ghcr.io   |   GitLab: registry.gitlab.com (or your instance's registry host)
+# For GitLab set IMAGE_OWNER to your namespace and IMAGE_NAME to <project>/automation-runner.
 IMAGE_REGISTRY ?= ghcr.io
 IMAGE_OWNER ?= tbowman01
 IMAGE_NAME ?= grapes/automation-runner
@@ -19,13 +21,26 @@ help: ## Show this help message
 	@echo "======================================"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
+provider: ## Show the detected Git provider (GitHub/GitLab) and repository URLs
+	@bash -c '. scripts/lib/git-provider.sh; \
+		echo "Provider : $$GIT_PROVIDER"; \
+		echo "Host     : $$GIT_HOST"; \
+		echo "Project  : $$REPO_SLUG"; \
+		echo "URL      : $$REPO_URL"; \
+		echo "Issues   : $$ISSUES_URL"'
+
+login: ## Log in to the container registry (REGISTRY_USER + REGISTRY_TOKEN from env/.env)
+	@test -n "$(REGISTRY_USER)" && test -n "$(REGISTRY_TOKEN)" || { \
+		echo "Set REGISTRY_USER and REGISTRY_TOKEN (see .env.example)"; exit 1; }
+	@echo "$(REGISTRY_TOKEN)" | docker login $(IMAGE_REGISTRY) -u $(REGISTRY_USER) --password-stdin
+
 image: ## Build automation runner Docker image
 	@echo "Building $(FULL_IMAGE_NAME)..."
 	docker build -t $(FULL_IMAGE_NAME) \
 		-f containers/automation-runner/Dockerfile .
 	@echo "Image built successfully: $(FULL_IMAGE_NAME)"
 
-push: ## Push image to container registry
+push: ## Push image to the container registry (GHCR or GitLab Container Registry)
 	@echo "Pushing $(FULL_IMAGE_NAME)..."
 	docker push $(FULL_IMAGE_NAME)
 	@echo "Image pushed successfully"

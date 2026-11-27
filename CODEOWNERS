@@ -1,8 +1,16 @@
 # CODEOWNERS for GRAPES Hub
 #
-# These owners will be the default owners for everything in the repo.
-# Unless a later match takes precedence, they will be requested for
-# review when someone opens a pull request.
+# This single root-level file is read by both GitHub and GitLab:
+#   - GitHub:  looks in .github/, the repo root, then docs/
+#   - GitLab:  looks in the repo root, docs/, then .gitlab/
+# Keep it here (and do NOT add a second copy under .github/ or .gitlab/,
+# which would silently take precedence on one platform).
+#
+# Owners are requested for review on pull/merge requests. On GitLab, owners
+# must be project members with at least Developer access, and the usernames
+# below must exist on the GitLab instance (replace if they differ from GitHub).
+#
+# Last matching pattern wins.
 
 # Default owners for everything
 *       @tbowman01
@@ -15,6 +23,9 @@
 
 # Configuration files
 /.github/**             @tbowman01
+/.gitlab/**             @tbowman01
+/.gitlab-ci.yml         @tbowman01
+/renovate.json          @tbowman01
 /.env.example           @tbowman01
 /package.json           @tbowman01
 /Makefile               @tbowman01
@@ -32,6 +43,7 @@ Dockerfile              @tbowman01
 
 # Security-sensitive files
 /.github/workflows/security-scan.yml    @tbowman01
+/.gitlab/ci/security.yml                @tbowman01
 /scripts/ci-validate-env.sh             @tbowman01
 
 # Architecture Decision Records

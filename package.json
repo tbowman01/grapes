@@ -1,7 +1,7 @@
 {
   "name": "grapes-hub",
   "version": "0.1.0",
-  "description": "GitHub Remote AI Powered Evaluation Solution - Production-grade template for AI-powered GitHub automations",
+  "description": "Git Remote AI Powered Evaluation Solution - Production-grade template for AI-powered automations on GitHub and GitLab",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -17,6 +17,7 @@
     "ai",
     "automation",
     "github-actions",
+    "gitlab-ci",
     "evaluation",
     "promptfoo",
     "llm",

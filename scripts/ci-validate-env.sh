@@ -6,6 +6,14 @@ set -euo pipefail
 
 echo "🔍 Validating CI environment configuration..."
 
+# Report which Git provider this run is on (GitHub Actions, GitLab CI or local).
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -f "$REPO_ROOT/scripts/lib/git-provider.sh" ]; then
+    # shellcheck source=scripts/lib/git-provider.sh
+    . "$REPO_ROOT/scripts/lib/git-provider.sh"
+    echo "🌐 Git provider: ${GIT_PROVIDER} (${GIT_HOST}${REPO_SLUG:+/}${REPO_SLUG})"
+fi
+
 missing=0
 warnings=0
 
@@ -58,6 +66,7 @@ required_files=(
     "containers/automation-runner/Dockerfile"
     "containers/automation-runner/entrypoint.sh"
     "eval/promptfoo.yaml"
+    "scripts/lib/git-provider.sh"
 )
 
 for file in "${required_files[@]}"; do
@@ -68,6 +77,14 @@ for file in "${required_files[@]}"; do
         missing=$((missing + 1))
     fi
 done
+
+# At least one CI definition must be present (GitHub Actions and/or GitLab CI).
+if [ -d ".github/workflows" ] || [ -f ".gitlab-ci.yml" ]; then
+    echo "✓ CI definition found"
+else
+    echo "✗ REQUIRED: no CI definition (.github/workflows/ or .gitlab-ci.yml)"
+    missing=$((missing + 1))
+fi
 
 # Check if .env.example exists
 if [ -f ".env.example" ]; then

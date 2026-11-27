@@ -5,20 +5,25 @@
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
 import {themes as prismThemes} from 'prism-react-renderer';
+import repoInfoModule from './repo-info.cjs';
+
+// Provider-neutral repository links (GitHub or GitLab); see repo-info.cjs.
+const repo = repoInfoModule.getRepoInfo();
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'GRAPES Hub',
-  tagline: 'GitHub Remote AI Powered Evaluation Solution',
+  tagline: 'Git Remote AI Powered Evaluation Solution',
   favicon: 'img/favicon.ico',
 
-  // Set the production url of your site here
-  url: 'https://tbowman01.github.io',
+  // Set the production url of your site here. CI sets DOCS_URL / DOCS_BASE_URL
+  // for GitLab Pages (see .gitlab/ci/docs.yml); defaults target GitHub Pages.
+  url: process.env.DOCS_URL || 'https://tbowman01.github.io',
   // Set the /<baseUrl>/ pathname under which your site is served
-  // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: '/grapes/',
+  // For GitHub/GitLab Pages project sites it is usually '/<projectName>/'
+  baseUrl: process.env.DOCS_BASE_URL || '/grapes/',
 
-  // GitHub pages deployment config.
+  // Pages deployment config (used by `docusaurus deploy` on GitHub only).
   organizationName: 'tbowman01',
   projectName: 'grapes',
 
@@ -40,7 +45,7 @@ const config = {
       ({
         docs: {
           sidebarPath: './sidebars.js',
-          editUrl: 'https://github.com/tbowman01/grapes/tree/main/docs/',
+          editUrl: repo.editUrl,
         },
         blog: {
           showReadingTime: true,
@@ -48,7 +53,7 @@ const config = {
             type: ['rss', 'atom'],
             xslt: true,
           },
-          editUrl: 'https://github.com/tbowman01/grapes/tree/main/docs/',
+          editUrl: repo.editUrl,
           onInlineTags: 'warn',
           onInlineAuthors: 'warn',
           onUntruncatedBlogPosts: 'warn',
@@ -79,8 +84,8 @@ const config = {
           },
           {to: '/blog', label: 'Blog', position: 'left'},
           {
-            href: 'https://github.com/tbowman01/grapes',
-            label: 'GitHub',
+            href: repo.repoUrl,
+            label: repo.label,
             position: 'right',
           },
         ],
@@ -108,13 +113,13 @@ const config = {
           {
             title: 'Community',
             items: [
-              {
-                label: 'GitHub Discussions',
-                href: 'https://github.com/tbowman01/grapes/discussions',
-              },
+              // GitHub Discussions has no GitLab equivalent.
+              ...(repo.discussionsUrl
+                ? [{label: 'GitHub Discussions', href: repo.discussionsUrl}]
+                : []),
               {
                 label: 'Issues',
-                href: 'https://github.com/tbowman01/grapes/issues',
+                href: repo.issuesUrl,
               },
             ],
           },
@@ -126,8 +131,8 @@ const config = {
                 to: '/blog',
               },
               {
-                label: 'GitHub',
-                href: 'https://github.com/tbowman01/grapes',
+                label: repo.label,
+                href: repo.repoUrl,
               },
             ],
           },

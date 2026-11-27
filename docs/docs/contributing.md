@@ -19,13 +19,13 @@ Be respectful, inclusive, and constructive in all interactions.
 
 ## Getting Started
 
-1. **Fork** the repository on GitHub
+1. **Fork** the repository on GitHub or GitLab
 2. **Clone** your fork locally
 3. **Set up** your development environment
 4. **Create** a feature branch
 5. **Make** your changes
 6. **Test** your changes
-7. **Submit** a pull request
+7. **Submit** a pull request (GitHub) or merge request (GitLab)
 
 See the full [Contributing Guide](https://github.com/tbowman01/grapes/blob/main/CONTRIBUTING.md) for detailed instructions.
 

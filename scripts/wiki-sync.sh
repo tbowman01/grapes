@@ -1,15 +1,48 @@
 #!/usr/bin/env bash
 # Wiki Sync Script for GRAPES Hub
 #
-# Synchronizes documentation from docs/ to GitHub Wiki
+# Synchronizes documentation from docs/ to the project wiki on GitHub or GitLab.
+# The provider is auto-detected (see scripts/lib/git-provider.sh).
+#
 # Usage: bash scripts/wiki-sync.sh
+#
+# Environment:
+#   GIT_PUSH_TOKEN   Token with write access to the wiki. Falls back to
+#                    GITHUB_TOKEN, then GITLAB_TOKEN. Not needed if your git
+#                    credentials already allow pushing (e.g. SSH or helper).
+#   DOCS_SITE_URL    Published docs site, used in sidebar/footer links.
+#   GIT_PROVIDER, GIT_HOST, REPO_SLUG   Override auto-detection.
 
 set -euo pipefail
 
+# Always operate from the repository root so relative paths are stable.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
+# shellcheck source=scripts/lib/git-provider.sh
+. "$REPO_ROOT/scripts/lib/git-provider.sh"
+
 # Configuration
-WIKI_DIR=".wiki"
-WIKI_REPO="${GITHUB_REPOSITORY:-tbowman01/grapes}.wiki.git"
-WIKI_URL="https://github.com/${WIKI_REPO}"
+WIKI_DIR="$REPO_ROOT/.wiki"
+WIKI_TOKEN="${GIT_PUSH_TOKEN:-${GITHUB_TOKEN:-${GITLAB_TOKEN:-}}}"
+WIKI_URL="$(git_provider_auth_url "$WIKI_GIT_URL" "$WIKI_TOKEN")"
+
+# Derive the published docs site if not supplied (GitHub/GitLab Pages layout).
+if [ -z "${DOCS_SITE_URL:-}" ]; then
+    _owner="${REPO_SLUG%%/*}"
+    _project="${REPO_SLUG##*/}"
+    case "$GIT_PROVIDER" in
+        github) DOCS_SITE_URL="https://${_owner}.github.io/${_project}/" ;;
+        gitlab) DOCS_SITE_URL="https://${_owner}.gitlab.io/${_project}/" ;;
+        *)      DOCS_SITE_URL="$REPO_URL" ;;
+    esac
+fi
+
+case "$GIT_PROVIDER" in
+    gitlab) PROVIDER_LABEL="GitLab" ;;
+    github) PROVIDER_LABEL="GitHub" ;;
+    *)      PROVIDER_LABEL="Repository" ;;
+esac
 
 # Colors for output
 RED='\033[0;31m'
@@ -45,10 +78,12 @@ trap cleanup EXIT
 sync_wiki() {
     log_info "Starting wiki sync..."
 
-    # Check if wiki exists
+    # Check if wiki exists (never print $WIKI_URL: it may embed a token)
     if ! git ls-remote "$WIKI_URL" >/dev/null 2>&1; then
-        log_error "Wiki repository not found: $WIKI_URL"
-        log_info "Please enable Wiki in repository settings first"
+        log_error "Wiki repository not reachable: $WIKI_GIT_URL"
+        log_info "Enable the Wiki in project settings, create its first page"
+        log_info "(GitLab only creates the wiki repo after the first page), and"
+        log_info "make sure GIT_PUSH_TOKEN has wiki write access."
         exit 1
     fi
 
@@ -112,7 +147,7 @@ sync_wiki() {
 
     # Create sidebar
     log_info "Creating wiki sidebar..."
-    cat > "_Sidebar.md" <<'EOF'
+    cat > "_Sidebar.md" <<EOF
 ## 🍇 GRAPES Hub
 
 ### Getting Started
@@ -130,9 +165,9 @@ sync_wiki() {
 - [Architecture Decision Records](Architecture-Decision-Records)
 
 ### Links
-- [GitHub Repository](https://github.com/tbowman01/grapes)
-- [Documentation Site](https://tbowman01.github.io/grapes/)
-- [Issues](https://github.com/tbowman01/grapes/issues)
+- [${PROVIDER_LABEL} Repository](${REPO_URL})
+- [Documentation Site](${DOCS_SITE_URL})
+- [Issues](${ISSUES_URL})
 EOF
 
     log_info "Created: _Sidebar.md"
@@ -140,7 +175,7 @@ EOF
     # Create footer
     cat > "_Footer.md" <<EOF
 ---
-**GRAPES Hub** | [Documentation](https://tbowman01.github.io/grapes/) | [GitHub](https://github.com/tbowman01/grapes)
+**GRAPES Hub** | [Documentation](${DOCS_SITE_URL}) | [${PROVIDER_LABEL}](${REPO_URL})
 
 *Last synced: $(date -u +"%Y-%m-%d %H:%M UTC")*
 EOF
@@ -150,32 +185,33 @@ EOF
     # Check for changes
     if [ -z "$(git status --porcelain)" ]; then
         log_info "No changes to sync"
-        cd ..
+        cd "$REPO_ROOT"
         return 0
     fi
 
     # Commit and push changes
     log_info "Committing changes..."
-    git config user.name "${GIT_AUTHOR_NAME:-github-actions[bot]}"
-    git config user.email "${GIT_AUTHOR_EMAIL:-actions@users.noreply.github.com}"
+    git config user.name "${GIT_AUTHOR_NAME:-grapes-hub[bot]}"
+    git config user.email "${GIT_AUTHOR_EMAIL:-grapes-hub-bot@users.noreply.${GIT_HOST}}"
 
     git add .
     git commit -m "docs: sync from main repository
 
 Synced documentation from main repository
 - Updated: $(date -u +"%Y-%m-%d %H:%M UTC")
-- Source: ${GITHUB_SHA:-manual}
+- Source: ${COMMIT_SHA}
 "
 
     log_info "Pushing to wiki..."
-    if git push origin master; then
+    # Push whatever the wiki's default branch is (master or main).
+    if git push origin HEAD; then
         log_info "Wiki sync completed successfully!"
     else
         log_error "Failed to push to wiki"
         exit 1
     fi
 
-    cd ..
+    cd "$REPO_ROOT"
 }
 
 # Main execution

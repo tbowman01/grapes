@@ -8,10 +8,11 @@ Be respectful, inclusive, and constructive in all interactions. We aim to foster
 
 ## Getting Started
 
-1. **Fork the repository** on GitHub
+1. **Fork the repository** on GitHub or GitLab
 2. **Clone your fork** locally:
    ```bash
    git clone https://github.com/YOUR-USERNAME/grapes.git
+   # or: git clone https://gitlab.com/YOUR-USERNAME/grapes.git
    cd grapes
    ```
 3. **Set up your environment**:
@@ -80,7 +81,7 @@ We follow conventional commits:
    ```bash
    git push origin feature/your-feature-name
    ```
-6. **Create a Pull Request** on GitHub
+6. **Create a Pull Request** (GitHub) or **Merge Request** (GitLab)
 7. **Link related issues** in your PR description
 8. **Wait for review** - maintainers will review and may request changes
 
@@ -93,6 +94,18 @@ PRs will be reviewed for:
 - Security considerations
 - Performance impact
 - Alignment with project goals
+
+### Working on CI/CD (GitHub and GitLab)
+
+GRAPES runs on both GitHub Actions and GitLab CI. When you change pipeline
+behaviour:
+
+- Put the logic in `scripts/` so both platforms share it; keep CI YAML thin.
+- If you change triggers, stages or job wiring, update both
+  `.github/workflows/` and `.gitlab/ci/` (see [docs/docs/platforms.md](docs/docs/platforms.md)).
+- Edit issue/PR templates only under `.github/`, then run
+  `node scripts/sync-templates.mjs` to regenerate the `.gitlab/` copies.
+- Keep a single `CODEOWNERS` at the repository root.
 
 ## Areas for Contribution
 

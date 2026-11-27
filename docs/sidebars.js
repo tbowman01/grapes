@@ -22,6 +22,7 @@ const sidebars = {
         'getting-started/installation',
         'getting-started/quick-start',
         'getting-started/configuration',
+        'platforms',
       ],
     },
     {

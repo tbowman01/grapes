@@ -1,0 +1,61 @@
+# GRAPES Hub - GitLab CI/CD
+#
+# Counterpart of .github/workflows/. Both systems call the same scripts in
+# scripts/, so behaviour stays consistent across platforms.
+#
+#   GitHub Actions workflow            GitLab CI file
+#   -------------------------------    ---------------------------------
+#   build-image.yml                    .gitlab/ci/build.yml
+#   evaluate.yml                       .gitlab/ci/evaluate.yml
+#   security-scan.yml                  .gitlab/ci/security.yml
+#   docs-deploy.yml                    .gitlab/ci/docs.yml
+#   release.yml                        .gitlab/ci/release.yml
+#   adr-index / housekeeping / ...     .gitlab/ci/maintenance.yml
+#
+# Scheduled jobs are selected by a SCHEDULE variable on the pipeline schedule
+# (CI/CD > Schedules). See docs/docs/platforms.md for the full setup guide.
+
+workflow:
+  rules:
+    # Merge request pipelines.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # Avoid a duplicate branch pipeline when an MR is already open for the branch.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - validate
+  - build
+  - evaluate
+  - security
+  - docs
+  - release
+  - maintenance
+
+default:
+  interruptible: true
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - scheduler_failure
+
+variables:
+  NODE_IMAGE: node:22-bookworm
+  DOCKER_VERSION: "29"
+  TRIVY_VERSION: "0.76.2"
+  # Image published to the project's Container Registry (GHCR equivalent).
+  IMAGE_REPO: $CI_REGISTRY_IMAGE/automation-runner
+  npm_config_cache: $CI_PROJECT_DIR/.npm
+
+include:
+  - local: .gitlab/ci/validate.yml
+  - local: .gitlab/ci/build.yml
+  - local: .gitlab/ci/evaluate.yml
+  - local: .gitlab/ci/security.yml
+  - local: .gitlab/ci/docs.yml
+  - local: .gitlab/ci/release.yml
+  - local: .gitlab/ci/maintenance.yml

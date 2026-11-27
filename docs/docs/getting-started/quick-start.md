@@ -151,6 +151,19 @@ All workflows support manual dispatch:
 2. Select workflow
 3. Click **Run workflow**
 
+## GitLab CI
+
+The same automation runs on GitLab through `.gitlab-ci.yml`:
+
+- **build-image** - Builds on push to the default branch and on tags
+- **evaluate** - Runs on merge requests touching `eval/**` and nightly
+- **trivy-container-scan / sbom** - Run after each image build and weekly
+- **pages** - Publishes the docs site to GitLab Pages
+
+Scheduled jobs are enabled by creating pipeline schedules with a `SCHEDULE`
+variable. Run a pipeline manually from **Build → Pipelines → Run pipeline**.
+See [GitHub & GitLab](../platforms) for the full setup.
+
 ## Next Steps
 
 - [Configuration Guide](configuration) - Customize settings

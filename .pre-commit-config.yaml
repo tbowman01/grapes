@@ -81,6 +81,26 @@ repos:
     hooks:
       - id: shellcheck
 
+  # CI definitions: validate against the official JSON schemas
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.39.0
+    hooks:
+      - id: check-github-workflows
+      - id: check-gitlab-ci
+        files: ^(\.gitlab-ci\.yml|\.gitlab/ci/.*\.yml)$
+      - id: check-renovate
+        additional_dependencies: ['pyjson5']
+
+  # Keep generated GitLab templates in sync with their .github sources
+  - repo: local
+    hooks:
+      - id: sync-gitlab-templates
+        name: GitLab templates match .github sources
+        entry: node scripts/sync-templates.mjs --check
+        language: system
+        pass_filenames: false
+        files: ^(\.github/(ISSUE_TEMPLATE/|PULL_REQUEST_TEMPLATE)|\.gitlab/(issue|merge_request)_templates/)
+
 # Configuration
 default_language_version:
   python: python3.10

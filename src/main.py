@@ -7,7 +7,7 @@ Currently placeholder for future implementation.
 
 def main():
     """Main entry point for GRAPES Hub."""
-    print("GRAPES Hub - GitHub Remote AI Powered Evaluation Solution")
+    print("GRAPES Hub - Git Remote AI Powered Evaluation Solution")
     print("Version: 0.1.0")
     print("Status: Foundation phase")
     print("")
