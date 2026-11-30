@@ -16,7 +16,9 @@ adapter that calls it. See ADR 0003 in the [ADR index](adr.md) for the reasoning
 | Build & publish image | `build-image.yml` → GHCR | `.gitlab/ci/build.yml` → Container Registry |
 | AI evaluation | `evaluate.yml` | `.gitlab/ci/evaluate.yml` |
 | Vulnerability scan | Trivy → Security tab (SARIF) | Trivy → `container_scanning` report + JSON artifact |
-| SBOM | Syft (CycloneDX) | Trivy (CycloneDX + SPDX) |
+| SBOM | Syft (CycloneDX + SPDX) | Trivy (CycloneDX + SPDX), Syft (`anchore-scan` job) |
+| SBOM vulnerability scan | Grype → Security tab (SARIF) | Grype (`anchore-scan` job), JSON + SARIF artifacts |
+| License policy (`.grant.yaml`) | Grant | Grant (`anchore-scan` job) |
 | Dependency / license review | `dependency-review-action` | Trivy `fs` on merge requests |
 | Secret scanning | TruffleHog | GitLab Secret Detection template |
 | Static analysis (SAST) | none | GitLab SAST template |

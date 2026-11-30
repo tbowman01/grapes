@@ -19,7 +19,7 @@ The image build workflow also runs its own Trivy scan after each push to `main` 
 | Job | Tool | Output |
 |-----|------|--------|
 | Trivy Security Scan | [Trivy](https://trivy.dev) | Table log, SARIF to the Security tab, JSON artifact |
-| Generate SBOM | [Syft](https://github.com/anchore/syft) and Trivy | CycloneDX and SPDX SBOMs, vulnerability scan of the SBOM |
+| Generate SBOM | [Syft](https://github.com/anchore/syft), [Grype](https://github.com/anchore/grype), [Grant](https://github.com/anchore/grant) and Trivy | CycloneDX and SPDX SBOMs, vulnerability scans of the SBOM (Grype SARIF to the Security tab), license policy check |
 | Dependency Review | `actions/dependency-review-action` | PR check (pull requests only) |
 | Scan for Secrets | [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Verified secrets in the git history |
 | Security Summary | | Step summary of the scans above |
@@ -37,6 +37,22 @@ Scans `ghcr.io/<owner>/<repo>/automation-runner:latest`. If the image can't be p
 ### Generate SBOM
 
 Syft generates SBOMs of the `:latest` image in CycloneDX (`sbom.cyclonedx.json`) and SPDX (`sbom.spdx.json`) formats. Both are uploaded as the `sbom-reports` artifact, kept for 90 days. Trivy then scans the CycloneDX SBOM for CRITICAL and HIGH vulnerabilities.
+
+The same job then runs two more [Anchore](https://oss.anchore.com/) tools on the image:
+
+- **Grype** scans the SBOM for vulnerabilities and uploads SARIF to **Security → Code scanning** (category `grype`). It **fails the job on critical vulnerabilities that have a fix** (`severity-cutoff: critical`, `only-fixed: true`); unfixable or lower-severity findings are reported without failing.
+- **Grant** checks the licenses of the **npm packages the image ships** (the bundled Promptfoo and the project's production dependencies) against the allow-list in [`.grant.yaml`](https://github.com/tbowman01/grapes/blob/main/.grant.yaml). A license that isn't on the list, such as GPL-3.0 or AGPL-3.0, fails the job. OS packages from the distroless base image are licensed upstream and aren't checked.
+
+Both run through `scripts/anchore-scan.sh`, which pins the Syft, Grype and Grant versions and verifies each download against a SHA-256 recorded in the script. GitLab's `anchore-scan` job runs the same script. Results are uploaded as the `anchore-results` artifact.
+
+To run the checks locally against an image:
+
+```bash
+sh scripts/anchore-scan.sh all <image>          # or registry:<image>
+GRYPE_FAIL_ON=none GRANT_DRY_RUN=true sh scripts/anchore-scan.sh all <image>   # report only
+```
+
+To accept a license finding after review, add the package to `ignore-packages` in `.grant.yaml` with a comment explaining why.
 
 ### Dependency Review
 
@@ -59,8 +75,8 @@ If a secret is found: revoke or rotate it first, then remove it from the code. R
 
 ## Viewing results
 
-- **Security → Code scanning:** Trivy SARIF findings, grouped by severity
-- **Workflow run artifacts:** `trivy-results` (JSON) and `sbom-reports` (CycloneDX and SPDX)
+- **Security → Code scanning:** Trivy and Grype SARIF findings, grouped by severity (filter by tool)
+- **Workflow run artifacts:** `trivy-results` (JSON), `sbom-reports` (CycloneDX and SPDX) and `anchore-results` (Grype and Grant)
 - **Run summary:** the Security Summary job lists which scans ran
 
 ## Action pinning

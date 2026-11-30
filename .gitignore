@@ -90,3 +90,8 @@ Thumbs.db
 .npm/
 .trivycache/
 failure-report.md
+
+# Anchore tooling (scripts/anchore-scan.sh)
+.anchore/
+anchore-results/
+.grypecache/
