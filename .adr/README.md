@@ -12,4 +12,4 @@ This directory contains Architecture Decision Records (ADRs) for GRAPES Hub.
 
 ---
 
-*Last updated: 2026-11-27*
+*Last updated: 2026-11-30*

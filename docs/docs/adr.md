@@ -58,4 +58,4 @@ What becomes easier or more difficult?
 
 ---
 
-*This index was automatically generated on 2026-11-27*
+*This index was automatically generated on 2026-11-30*
