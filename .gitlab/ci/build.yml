@@ -1,0 +1,73 @@
+# Build and publish the automation-runner image to the GitLab Container Registry.
+# Mirrors .github/workflows/build-image.yml:
+#   - merge requests build but never push
+#   - default branch pushes `latest`, `<branch>` and `sha-<short>`
+#   - vX.Y.Z tags push X.Y.Z, X.Y, X and latest
+
+.docker:
+  image: docker:$DOCKER_VERSION
+  services:
+    - name: docker:$DOCKER_VERSION-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "/certs/client"
+    DOCKER_DRIVER: overlay2
+
+build-image:
+  extends: .docker
+  stage: build
+  script:
+    - |
+      set -eu
+      SHORT="$CI_COMMIT_SHORT_SHA"
+      LABELS="--label org.opencontainers.image.source=$CI_PROJECT_URL"
+      LABELS="$LABELS --label org.opencontainers.image.revision=$CI_COMMIT_SHA"
+      LABELS="$LABELS --label org.opencontainers.image.created=$CI_JOB_STARTED_AT"
+
+      TAGS="-t $IMAGE_REPO:sha-$SHORT"
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        VERSION="${CI_COMMIT_TAG#v}"
+        MAJOR="${VERSION%%.*}"
+        MINOR="${VERSION#*.}"; MINOR="${MINOR%%.*}"
+        TAGS="$TAGS -t $IMAGE_REPO:$VERSION -t $IMAGE_REPO:$MAJOR.$MINOR -t $IMAGE_REPO:$MAJOR -t $IMAGE_REPO:latest"
+      else
+        TAGS="$TAGS -t $IMAGE_REPO:$CI_COMMIT_REF_SLUG"
+        if [ "${CI_COMMIT_BRANCH:-}" = "$CI_DEFAULT_BRANCH" ]; then
+          TAGS="$TAGS -t $IMAGE_REPO:latest"
+        fi
+      fi
+
+      if [ -n "${CI_REGISTRY_USER:-}" ]; then
+        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+        docker pull "$IMAGE_REPO:latest" || true
+      fi
+
+      # shellcheck disable=SC2086
+      DOCKER_BUILDKIT=1 docker build \
+        --build-arg BUILDKIT_INLINE_CACHE=1 \
+        --cache-from "$IMAGE_REPO:latest" \
+        $LABELS $TAGS \
+        -f containers/automation-runner/Dockerfile .
+
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        echo "Merge request pipeline: image built, not pushed."
+      else
+        docker push --all-tags "$IMAGE_REPO"
+      fi
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - containers/**/*
+        - package.json
+        - .gitlab-ci.yml
+        - .gitlab/ci/build.yml
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+      interruptible: false
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      interruptible: false
+    - if: $CI_PIPELINE_SOURCE == "web"

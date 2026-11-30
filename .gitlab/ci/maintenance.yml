@@ -1,0 +1,197 @@
+# Housekeeping and repo automation: counterparts of adr-index.yml,
+# housekeeping.yml, onboarding.yml and dependabot.yml.
+#
+# Scheduled jobs are selected with a SCHEDULE variable on each pipeline
+# schedule (CI/CD > Schedules):
+#   housekeeping   daily   stale triage, label sync, metrics
+#   renovate       daily   dependency update PRs
+# Optional CI/CD variables (masked, Protected as appropriate):
+#   GITLAB_API_TOKEN   project access token, scope `api`, role Maintainer
+#   GITLAB_PUSH_TOKEN  project access token, scope `write_repository`
+#   RENOVATE_TOKEN     project access token, scope `api` + `write_repository`
+# Jobs that need a token skip with a warning (exit 3) when it is missing.
+
+.warn-on-skip:
+  allow_failure:
+    exit_codes: 3
+
+# ---------------------------------------------------------------- MR helpers
+auto-label:
+  extends: .warn-on-skip
+  stage: validate
+  image: $NODE_IMAGE
+  needs: []
+  script:
+    - node scripts/gitlab-auto-label.mjs
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+welcome-mr:
+  extends: .warn-on-skip
+  stage: validate
+  image: $NODE_IMAGE
+  needs: []
+  script:
+    - node scripts/gitlab-welcome.mjs mr
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Counterpart of .github/workflows/workflow-failure-alert.yml. Runs in the
+# special `.post` stage, and only when an earlier job failed (allow_failure
+# jobs do not count). Opens an issue on the default branch and comments on MRs.
+pipeline-failure-alert:
+  extends: .warn-on-skip
+  stage: .post
+  image: $NODE_IMAGE
+  interruptible: false
+  dependencies: []
+  script:
+    - node scripts/gitlab-failure-alert.mjs
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ] && [ -f failure-report.md ]; then
+        node scripts/gitlab-mr-comment.mjs failure-report.md '<!-- grapes-hub:pipeline-failure -->' || [ $? -eq 3 ]
+      fi
+  rules:
+    - when: on_failure
+
+# ------------------------------------------------------------------ ADR index
+adr-index:
+  extends: .warn-on-skip
+  stage: maintenance
+  image: $NODE_IMAGE
+  interruptible: false
+  script:
+    - node scripts/adr-index.mjs
+    - |
+      FILES="docs/docs/adr.md .adr/README.md"
+      # shellcheck disable=SC2086
+      git add -N $FILES 2>/dev/null || true
+      # shellcheck disable=SC2086
+      if git diff --quiet -- $FILES; then
+        echo "ADR index is already up to date."
+        exit 0
+      fi
+      if [ -z "${GITLAB_PUSH_TOKEN:-}" ]; then
+        echo "ADR index changed but GITLAB_PUSH_TOKEN is not set; cannot commit it."
+        exit 3
+      fi
+      git config user.name "grapes-hub[bot]"
+      git config user.email "grapes-hub-bot@users.noreply.${CI_SERVER_HOST}"
+      # shellcheck disable=SC2086
+      git add $FILES
+      git commit -m "docs: update ADR index [skip ci]"
+      git push "https://oauth2:${GITLAB_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:${CI_COMMIT_BRANCH}"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - .adr/**/*
+        - scripts/adr-index.mjs
+
+# --------------------------------------------------------------- Housekeeping
+label-sync:
+  extends: .warn-on-skip
+  stage: maintenance
+  image: $NODE_IMAGE
+  script:
+    - |
+      if [ -z "${GITLAB_API_TOKEN:-}" ]; then
+        echo "GITLAB_API_TOKEN is not set; skipping label sync."
+        exit 3
+      fi
+    - node scripts/sync-labels.mjs .github/labels.yml
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "housekeeping"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes:
+        - .github/labels.yml
+        - scripts/sync-labels.mjs
+
+# Stale issue/MR handling and first-touch triage, driven by .triage-policies.yml.
+# Dry-run by default: set TRIAGE_DRY_RUN=false once you are happy with the output.
+triage:
+  extends: .warn-on-skip
+  stage: maintenance
+  image: ruby:3.4
+  script:
+    - |
+      if [ -z "${GITLAB_API_TOKEN:-}" ]; then
+        echo "GITLAB_API_TOKEN is not set; skipping triage."
+        exit 3
+      fi
+    - gem install gitlab-triage --no-document
+    - |
+      DRY=""
+      [ "${TRIAGE_DRY_RUN:-true}" = "false" ] || DRY="--dry-run"
+      gitlab-triage $DRY \
+        --token "$GITLAB_API_TOKEN" \
+        --host-url "$CI_SERVER_URL" \
+        --project-id "$CI_PROJECT_ID" \
+        --policies-file .triage-policies.yml
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "housekeeping"
+
+# First-time-contributor welcome for issues. GitLab CI has no "issue opened"
+# trigger, so this runs daily and welcomes issues opened in the last 2 days.
+welcome-issues:
+  extends: .warn-on-skip
+  stage: maintenance
+  image: $NODE_IMAGE
+  script:
+    - node scripts/gitlab-welcome.mjs issues --since-days 2
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "housekeeping"
+
+dependency-status:
+  stage: maintenance
+  image: $NODE_IMAGE
+  script:
+    - npm outdated || true
+    - cd docs && npm outdated || true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "housekeeping"
+
+repo-metrics:
+  stage: maintenance
+  image: $NODE_IMAGE
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - |
+      echo "Total commits : $(git rev-list --all --count)"
+      echo "Contributors  : $(git shortlog -sn --all | wc -l)"
+      echo "Branches      : $(git branch -r | wc -l)"
+      echo "Last commit   : $(git log -1 --format=%cd --date=relative)"
+      echo "--- Recent activity"
+      git log --oneline --no-merges -10
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "housekeeping"
+
+# Artifact cleanup is handled natively by `expire_in` on every job above, so
+# there is no equivalent of the GitHub `cleanup-artifacts` job.
+
+# --------------------------------------------------------- Dependency updates
+# Self-hosted Renovate (GitLab has no built-in Dependabot). Config: renovate.json.
+renovate:
+  extends: .warn-on-skip
+  stage: maintenance
+  image:
+    name: renovate/renovate:45
+    entrypoint: [""]
+  variables:
+    RENOVATE_PLATFORM: gitlab
+    RENOVATE_ENDPOINT: $CI_API_V4_URL
+    RENOVATE_REPOSITORIES: $CI_PROJECT_PATH
+    RENOVATE_ONBOARDING: "false"
+    RENOVATE_REQUIRE_CONFIG: required
+    LOG_LEVEL: info
+  script:
+    - |
+      if [ -z "${RENOVATE_TOKEN:-}" ]; then
+        echo "RENOVATE_TOKEN is not set; skipping Renovate."
+        exit 3
+      fi
+    - renovate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "renovate"

@@ -1,0 +1,109 @@
+# gitlab-triage policies (https://gitlab.com/gitlab-org/ruby/gems/gitlab-triage).
+# Run by the `triage` job in .gitlab/ci/maintenance.yml. GitLab counterpart of
+# the stale job in .github/workflows/housekeeping.yml. (The first-time
+# contributor welcome is handled by scripts/gitlab-welcome.mjs.)
+
+resource_rules:
+  issues:
+    rules:
+      - name: Flag new issues for triage
+        conditions:
+          state: opened
+          date:
+            attribute: created_at
+            condition: newer_than
+            interval_type: days
+            interval: 2
+          forbidden_labels:
+            - "status: needs triage"
+            - "status: in progress"
+            - stale
+        actions:
+          labels:
+            - "status: needs triage"
+
+      - name: Mark stale issues
+        conditions:
+          state: opened
+          date:
+            attribute: updated_at
+            condition: older_than
+            interval_type: days
+            interval: 30
+          forbidden_labels:
+            - stale
+            - pinned
+            - security
+            - roadmap
+        actions:
+          labels:
+            - stale
+          comment: |
+            This issue has been automatically marked as stale because it has not
+            had recent activity. It will be closed if no further activity occurs
+            within the next 7 days. If it is still relevant, please comment to
+            keep it open.
+
+      - name: Close stale issues
+        conditions:
+          state: opened
+          labels:
+            - stale
+          date:
+            attribute: updated_at
+            condition: older_than
+            interval_type: days
+            interval: 7
+          forbidden_labels:
+            - pinned
+            - security
+            - roadmap
+        actions:
+          status: close
+          comment: |
+            This issue has been automatically closed due to inactivity. Feel
+            free to reopen it if it is still relevant.
+
+  merge_requests:
+    rules:
+      - name: Mark stale merge requests
+        conditions:
+          state: opened
+          date:
+            attribute: updated_at
+            condition: older_than
+            interval_type: days
+            interval: 30
+          forbidden_labels:
+            - stale
+            - pinned
+            - security
+            - work-in-progress
+        actions:
+          labels:
+            - stale
+          comment: |
+            This merge request has been automatically marked as stale because it
+            has not had recent activity. It will be closed if no further activity
+            occurs within the next 7 days. If it is still relevant, please comment
+            or push new commits.
+
+      - name: Close stale merge requests
+        conditions:
+          state: opened
+          labels:
+            - stale
+          date:
+            attribute: updated_at
+            condition: older_than
+            interval_type: days
+            interval: 7
+          forbidden_labels:
+            - pinned
+            - security
+            - work-in-progress
+        actions:
+          status: close
+          comment: |
+            This merge request has been automatically closed due to inactivity.
+            Feel free to reopen it if you plan to continue work on this.

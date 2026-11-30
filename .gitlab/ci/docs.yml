@@ -1,0 +1,60 @@
+# Documentation site (Docusaurus) on GitLab Pages.
+# Mirrors .github/workflows/docs-deploy.yml.
+
+.docs-build:
+  image: $NODE_IMAGE
+  cache:
+    key: docs-npm-$CI_COMMIT_REF_SLUG
+    paths: [.npm/]
+  variables:
+    NODE_ENV: production
+  before_script:
+    # sidebars.js references the generated ADR page; build it here so the site
+    # never depends on the adr-index job having pushed it.
+    - node scripts/adr-index.mjs
+    - bash scripts/npm-install.sh docs
+    # Docusaurus needs the site origin and base path. Derive them from the
+    # Pages URL GitLab assigns to this project, unless set explicitly.
+    - |
+      if [ -z "${DOCS_URL:-}" ] && [ -n "${CI_PAGES_URL:-}" ]; then
+        export DOCS_URL="$(printf '%s' "$CI_PAGES_URL" | sed -E 's#^(https?://[^/]+).*#\1#')"
+        _path="$(printf '%s' "$CI_PAGES_URL" | sed -E 's#^https?://[^/]+##; s#/+$##')"
+        export DOCS_BASE_URL="${_path}/"
+      fi
+      echo "DOCS_URL=${DOCS_URL:-<unset>} DOCS_BASE_URL=${DOCS_BASE_URL:-<unset>}"
+  script:
+    - cd docs && npm run build
+
+# Verify the site builds on merge requests that touch the docs.
+docs-build:
+  extends: .docs-build
+  stage: docs
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - docs/**/*
+        - .gitlab/ci/docs.yml
+  artifacts:
+    expire_in: 7 days
+    paths: [docs/build]
+
+# The job must be named `pages` and publish `public/` for GitLab Pages.
+pages:
+  extends: .docs-build
+  stage: docs
+  interruptible: false
+  script:
+    - cd docs && npm run build
+    - cd .. && rm -rf public && mv docs/build public
+  artifacts:
+    paths:
+      - public
+    expire_in: 30 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/**/*
+        - .gitlab/ci/docs.yml
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web"
