@@ -65,7 +65,7 @@ Deliverables:
 **Year 1 Success Metrics:**
 - Functional template repository ready for adoption
 - 3+ evaluation providers supported
-- <5 minute setup time for new users
+- Under 5 minutes of setup time for new users
 - Security scans passing on all images
 - Documentation site live and maintained
 
