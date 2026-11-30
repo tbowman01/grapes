@@ -1,0 +1,86 @@
+name: Mirror to GitLab
+
+# Keeps a GitLab copy of this repository in sync, with GitHub as the primary.
+# GitLab.com Free has no pull mirroring, so GitHub pushes instead; each push
+# triggers the GitLab pipeline (.gitlab-ci.yml) like any other push.
+#
+# Setup (see docs/docs/platforms.md, "Mirroring GitHub to GitLab"):
+#   - Repository variable GITLAB_MIRROR_REPO, e.g. gitlab.com/acme/grapes
+#   - Repository secret   GITLAB_MIRROR_TOKEN, a GitLab project access token
+#     with Maintainer role and write_repository scope
+# Without both, the job skips with a warning, so forks and template copies do
+# not push anywhere.
+#
+# Pushes main and all tags without --force: if GitLab's main has diverged
+# (e.g. someone committed on GitLab), the push is rejected and this job fails
+# instead of overwriting it.
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-to-gitlab
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    name: Push to GitLab
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          MIRROR_REPO: ${{ vars.GITLAB_MIRROR_REPO }}
+          MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+        run: |
+          if [ -z "$MIRROR_REPO" ] || [ -z "$MIRROR_TOKEN" ]; then
+            echo "::warning::GitLab mirror not configured (need variable GITLAB_MIRROR_REPO and secret GITLAB_MIRROR_TOKEN); skipping."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push main and tags to GitLab
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          MIRROR_REPO: ${{ vars.GITLAB_MIRROR_REPO }}
+          MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Send the token as an auth header, never in the URL, and mask the
+          # encoded form too (GitHub only masks the raw secret).
+          auth=$(printf 'oauth2:%s' "$MIRROR_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          target="https://${MIRROR_REPO#https://}"
+          target="${target%.git}.git"
+
+          if ! git -c http.extraHeader="Authorization: Basic $auth" \
+               push "$target" 'refs/remotes/origin/main:refs/heads/main' 'refs/tags/*:refs/tags/*' 2>&1 | tee push.log; then
+            if grep -qE 'non-fast-forward|fetch first|rejected' push.log; then
+              echo "::error::GitLab's main has commits that are not on GitHub, so the mirror push was rejected. GitHub is the primary: remove the extra commits on GitLab (or recreate the project empty) and re-run this workflow."
+            fi
+            exit 1
+          fi
+
+          {
+            echo "## 🔁 Mirrored to GitLab"
+            echo ""
+            echo "- **Target:** ${target%.git}"
+            echo "- **main:** \`$(git rev-parse --short refs/remotes/origin/main)\`"
+            echo "- **Tags:** $(git tag | wc -l)"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -12,10 +12,12 @@ A powerful AI-driven automation hub for code evaluation, workflow orchestration,
 | Container registry | GHCR | GitLab Container Registry |
 | Docs hosting | GitHub Pages | GitLab Pages |
 | Dependency updates | Dependabot or Renovate | Renovate |
-| Security scanning | Trivy, Syft, TruffleHog | Trivy, GitLab Secret Detection |
+| Security scanning | Trivy, Syft, TruffleHog | Trivy, GitLab Secret Detection, GitLab SAST |
 
 Pipeline logic lives in `scripts/` and is shared by both platforms. See
 [docs/docs/platforms.md](docs/docs/platforms.md) for setup and known differences.
+
+This project's home is [GitHub](https://github.com/tbowman01/grapes), where issues and pull requests live. [GitLab](https://gitlab.com/tbowman01/grapes) is a mirror that runs the GitLab pipelines; see [Mirroring GitHub to GitLab](docs/docs/platforms.md#mirroring-github-to-gitlab).
 
 ---
 

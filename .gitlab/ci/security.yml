@@ -6,6 +6,7 @@
 #   Syft SBOM (CycloneDX + SPDX)        Trivy SBOM (CycloneDX + SPDX) artifacts
 #   dependency-review-action            Trivy fs (vulns + licenses) on MRs
 #   TruffleHog                          GitLab Secret Detection template
+#   (none)                              GitLab SAST template (Semgrep etc.)
 #
 # Image scans run after build-image on pushes, and against :latest on the
 # weekly schedule (SCHEDULE=weekly-security). Merge requests do not push an
@@ -13,14 +14,19 @@
 
 include:
   - template: Security/Secret-Detection.gitlab-ci.yml
+  - template: Security/SAST.gitlab-ci.yml
 
 variables:
   # Scan full history like `fetch-depth: 0` + TruffleHog does on GitHub.
   SECRET_DETECTION_HISTORIC_SCAN: "true"
   TRIVY_SEVERITY: "CRITICAL,HIGH"
 
-# Place the template's job in our `security` stage.
+# Place the templates' jobs in our `security` stage (the SAST analyzer jobs
+# extend `sast`, so setting its stage moves all of them).
 secret_detection:
+  stage: security
+
+sast:
   stage: security
 
 .trivy:
