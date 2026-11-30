@@ -1,7 +1,7 @@
 # ============================================
 # Build Stage - Install dependencies
 # ============================================
-FROM node:22-bookworm AS build
+FROM node:26-trixie AS build
 
 WORKDIR /app
 
@@ -15,8 +15,9 @@ RUN apt-get update && apt-get install -y \
 # Copy package files
 COPY package.json package*.json* ./
 
-# Install Node.js dependencies
-RUN npm ci --omit=dev || npm install --omit=dev
+# Install Node.js dependencies. Create node_modules first: with no production
+# dependencies, npm 11 (Node 26) creates no directory and the COPY below fails.
+RUN mkdir -p node_modules && (npm ci --omit=dev || npm install --omit=dev)
 
 # Copy evaluation configs
 COPY eval/ ./eval/
@@ -24,7 +25,7 @@ COPY eval/ ./eval/
 # ============================================
 # Runtime Stage - Distroless for security
 # ============================================
-FROM gcr.io/distroless/nodejs22-debian12:nonroot
+FROM gcr.io/distroless/nodejs26-debian13:nonroot
 
 WORKDIR /work
 

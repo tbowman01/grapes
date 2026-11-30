@@ -261,8 +261,8 @@ def evaluate_custom(response, expected):
 Modify `containers/automation-runner/Dockerfile`:
 
 ```dockerfile
-ARG NODE_VERSION=22
-ARG BASE_IMAGE=node:${NODE_VERSION}-bookworm
+ARG NODE_VERSION=26
+ARG BASE_IMAGE=node:${NODE_VERSION}-trixie
 ```
 
 ### Makefile Customization
