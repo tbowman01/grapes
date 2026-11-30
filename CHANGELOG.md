@@ -120,12 +120,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Planned for Year 2
-- AI-powered code review
+### Planned for Year 2 (2027)
+- Evaluation foundations: all 4 datasets, working provider selection, model choice in one
+  place, baseline comparison on latency and cost in CI, a working `make test`
+- AI-powered PR/MR code review on GitHub and GitLab
 - Multi-model orchestration
-- Advanced observability with Grafana/Prometheus
-- VS Code extension
-- Slack/Discord integrations
+- Trend reports, webhook notifications and multi-arch images
+
+See `docs/vision/roadmap.md` for details.
 
 ## Release Notes
 

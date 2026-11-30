@@ -111,16 +111,16 @@ providers:
 
   # OpenAI
   - id: openai-gpt4
-    label: 'OpenAI GPT-4'
+    label: 'OpenAI'
     config:
-      model: openai:gpt-4-turbo-preview
+      model: openai:<model-id>   # pick from OpenAI's current model list
       temperature: 0.7
 
   # Anthropic
   - id: anthropic-claude
-    label: 'Anthropic Claude 3 Sonnet'
+    label: 'Anthropic'
     config:
-      model: anthropic:messages:claude-3-sonnet-20240229
+      model: anthropic:messages:<model-id>   # pick from Anthropic's current model list
       temperature: 0.7
 ```
 

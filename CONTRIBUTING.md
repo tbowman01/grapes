@@ -109,20 +109,21 @@ behaviour:
 
 ## Areas for Contribution
 
-### Priority Areas (Year 1 Roadmap)
+### Priority Areas (Year 2 Q1: evaluation foundations)
+- Wiring all four evaluation datasets into `eval/promptfoo.yaml`
 - Improving evaluation datasets
-- Adding new model provider configurations
+- Adding new model provider configurations and refreshing model IDs
 - Enhancing documentation
 - Writing tests
 - Improving error handling
 
-### Future Areas (Year 2-3)
+### Future Areas (rest of Year 2 and Year 3)
 - AI-powered code review features
 - Multi-model orchestration
-- Web UI development
-- Enterprise features
+- Observability and integrations
+- Guided setup and community dataset packs
 
-See `docs/vision/roadmap-2025-2027.md` for detailed roadmap.
+See `docs/vision/roadmap.md` for detailed roadmap.
 
 ## Issue Guidelines
 

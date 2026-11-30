@@ -20,7 +20,7 @@ Pipeline logic lives in `scripts/` and is shared by both platforms. See
 ---
 
 ## 🚀 Features
-- 🤖 **AI-Powered Evaluation**: Automated code reviews, test coverage reports, and dependency analysis.
+- 🤖 **AI-Powered Evaluation**: Promptfoo evaluations of code review, security, performance and Q&A prompts across models, with HTML, cost and baseline reports.
 - 🔐 **Security Checks**: Integrated scanning for vulnerabilities, secrets, and compliance.
 - ⚡ **Workflow Automation**: CI/CD workflows with AI-assisted optimization.
 - 📝 **Documentation & ADRs**: Auto-generate documentation, ADR indexes, and project pages.
@@ -37,23 +37,21 @@ Pipeline logic lives in `scripts/` and is shared by both platforms. See
  ┣ 📂 .gitlab            # GitLab CI includes, generated issue/MR templates
  ┃ ┗ 📂 ci
  ┣ 📜 .gitlab-ci.yml
+ ┣ 📂 .adr               # Architecture decision records
  ┣ 📜 CODEOWNERS         # shared by both platforms
  ┣ 📜 renovate.json
- ┣ 📂 docs
- ┃ ┣ 📜 index.md
- ┃ ┗ 📜 adr-index.md
+ ┣ 📂 containers
+ ┃ ┗ 📂 automation-runner  # Dockerfile and entrypoint
+ ┣ 📂 docs               # Docusaurus site (docs/docs) and roadmap (docs/vision)
+ ┣ 📂 eval               # Promptfoo config, datasets, baselines
+ ┣ 📂 scripts            # Shared pipeline logic (used by both platforms)
  ┣ 📂 src
  ┃ ┣ 📂 evaluation
  ┃ ┃ ┗ 📜 evaluator.py
- ┃ ┣ 📂 models
  ┃ ┗ 📜 main.py
  ┣ 📂 tests
  ┃ ┗ 📜 test_main.py
- ┣ 📂 scripts
- ┃ ┣ 📜 setup.sh
- ┃ ┗ 📜 run-eval.sh
- ┣ 📂 .adr
- ┃ ┗ 📜 0001-record-architecture.md
+ ┣ 📜 Makefile
  ┣ 📜 .gitignore
  ┣ 📜 README.md
  ┣ 📜 CONTRIBUTING.md
@@ -92,8 +90,9 @@ python src/main.py
 
 ### Run Evaluation
 ```bash
-bash scripts/run-eval.sh
+make eval-local   # uses npx promptfoo; or `make eval` to run in the container image
 ```
+See [eval/README.md](eval/README.md) for providers and datasets.
 
 ---
 
@@ -108,7 +107,10 @@ Licensed under MIT License.
 ---
 
 ## 🔮 Roadmap
-- [ ] AI-powered PR summaries
-- [ ] Multi-model evaluation orchestration
-- [ ] Real-time feedback in PR comments
 - [x] GitHub Pages / GitLab Pages docs auto-deployment
+- [x] GitHub and GitLab (including self-managed) support
+- [ ] Real evaluation results in PR/MR comments
+- [ ] AI-powered PR/MR review comments
+- [ ] Multi-model evaluation orchestration
+
+See the [full roadmap](docs/vision/roadmap.md) for Year 1 (complete), the 2027 plan and the 2028 outlook.

@@ -4,15 +4,19 @@ sidebar_position: 10
 
 # Roadmap
 
-GRAPES Hub follows a 3-year strategic roadmap for AI-powered Git automation (GitHub and GitLab).
+GRAPES Hub follows a 3-year strategic roadmap for AI-powered Git automation on GitHub and GitLab. Year 1 covered November 2025 through December 2026, Year 2 is 2027 and Year 3 is 2028.
 
-## Current Status: Year 1 Complete! 🎉
+## Current Status: Year 1 Complete, GitHub and GitLab Supported 🎉
 
-**GRAPES Hub v1.0.0** has been released with all Year 1 objectives completed!
+**GRAPES Hub v1.0.0** was released on 2025-11-12 with all Year 1 objectives completed. In November 2026 GRAPES gained native **GitHub and GitLab** support (including self-managed GitLab), and the docs site went live on 2026-11-30. See [GitHub & GitLab](platforms) for the feature mapping and known gaps.
+
+Year 2 starts in January 2027. None of the original Year 2 feature items has shipped yet, so the plan below starts by fixing the evaluation foundations.
 
 ---
 
-## Year 1: Foundation & Core Automation
+## Year 1: Foundation & Core Automation ✅ COMPLETE
+
+Shipped as v1.0.0 on 2025-11-12.
 
 ### Q1: Infrastructure Bootstrap ✅ COMPLETED
 **Status:** Delivered
@@ -57,7 +61,7 @@ Deliverables:
 Deliverables:
 - ✅ Dependabot integration for automated updates
 - ✅ Pre-commit hooks and code quality gates
-- ✅ OIDC authentication for workflows
+- 🟡 OIDC authentication for workflows (partial: permission granted; real OIDC federation planned for Year 2 Q4)
 - ✅ Wiki support and docs-to-wiki sync
 - ✅ Developer onboarding automation
 - ✅ First stable release (v1.0.0)
@@ -71,108 +75,112 @@ Deliverables:
 
 ---
 
-## Year 2: Intelligence & Scale
+## Milestone: GitHub + GitLab Support ✅ COMPLETED
+**Status:** Delivered (November 2026)
 
-### Q1: AI-Powered Code Review
-**Timeline:** Months 13-15
+Not on the original roadmap. Decided in ADR 0003.
 
-Planned:
-- 🎯 Automated PR review comments with LLM analysis
-- 🎯 Code quality scoring and suggestions
-- 🎯 Test coverage analysis and recommendations
-- 🎯 Integration with GitHub Checks API
-- 🎯 Customizable review rules/prompts
+Deliverables:
+- ✅ GitLab CI/CD pipelines mirroring the GitHub workflows (GitLab.com and self-managed)
+- ✅ Shared logic in `scripts/` with automatic provider detection
+- ✅ Renovate, stale-issue triage, label and template sync for GitLab
+- ✅ GitLab failure alerts, first-time contributor welcome and MR comments
+- ✅ Platform guide with feature mapping and documented gaps
 
-### Q2: Multi-Model Orchestration
-**Timeline:** Months 16-18
-
-Planned:
-- 🎯 Ensemble evaluation (compare multiple models)
-- 🎯 Model routing based on task complexity
-- 🎯 Cost optimization and token usage tracking
-- 🎯 A/B testing framework for prompt variations
-- 🎯 Regression detection against baselines
-
-### Q3: Advanced Observability
-**Timeline:** Months 19-21
-
-Planned:
-- 🎯 Grafana/Prometheus metrics collection
-- 🎯 Evaluation drift detection and alerting
-- 🎯 Performance benchmarking dashboard
-- 🎯 Cost analysis and forecasting
-- 🎯 Real-time workflow status indicators
-
-### Q4: Ecosystem Integration
-**Timeline:** Months 22-24
-
-Planned:
-- 🎯 Slack/Discord notifications for evaluation results
-- 🎯 Jira/Linear issue creation from findings
-- 🎯 VS Code extension for local evaluation
-- 🎯 REST API for external integrations
-- 🎯 Webhook support for custom automations
-- 🎯 Multi-arch builds (arm64, amd64)
-
-**Year 2 Success Metrics:**
-- 10+ organizations actively using the template
-- 90%+ evaluation accuracy vs human reviews
-- Sub-second PR review response time
-- 50% reduction in manual code review time
-- Active community contributions
+From here on, new automation is designed for both platforms. An item is not done until it works on both, or the gap is written down in the platform guide.
 
 ---
 
-## Year 3: Platform & Marketplace
+## Year 2: Intelligence & Scale
+**Timeline:** 2027
 
-### Q1: Self-Service Platform
-**Timeline:** Months 25-27
-
-Planned:
-- 🚀 Web UI for evaluation configuration (no YAML editing)
-- 🚀 Evaluation marketplace (community-contributed prompts/tests)
-- 🚀 Template gallery for different use cases
-- 🚀 One-click deployment to GitHub/GitLab/Bitbucket
-- 🚀 User authentication and multi-tenant support
-
-### Q2: Enterprise Features
-**Timeline:** Months 28-30
+### Q1: Platform Parity & Evaluation Foundations
+**Timeline:** January to March 2027
 
 Planned:
-- 🚀 SSO/SAML authentication
-- 🚀 Role-based access control (RBAC)
-- 🚀 Audit logging and compliance reporting
-- 🚀 Private model hosting support
-- 🚀 Air-gapped deployment options
-- 🚀 SLA monitoring and guarantees
+- 🎯 Evaluate all 4 datasets (security and performance are not wired in yet)
+- 🎯 Make provider selection work end to end on GitHub and GitLab
+- 🎯 Choose hosted models from one place; docs no longer hardcode model names
+- 🎯 Make `make test` run the Python tests instead of a failing placeholder
+- 🎯 Baseline comparison on latency and cost, not only pass rate, run from CI
+- 🎯 Enable the Dependency graph so Dependency Review runs on GitHub
+- 🎯 Real evaluation summaries in PR and MR comments
 
-### Q3: Advanced AI Capabilities
-**Timeline:** Months 31-33
+### Q2: AI-Powered Code Review
+**Timeline:** April to June 2027
 
 Planned:
+- 🎯 Automated PR and MR review comments with LLM analysis
+- 🎯 Customizable review rules and prompts
+- 🎯 Native status integration (GitHub Checks API, GitLab MR widgets)
+- 🎯 Code quality scoring and suggestions
+- 🎯 Test coverage analysis and recommendations (stretch)
+
+### Q3: Multi-Model Orchestration
+**Timeline:** July to September 2027
+
+Planned:
+- 🎯 Ensemble evaluation (compare multiple models)
+- 🎯 Cost and token usage tracking in CI, with budgets
+- 🎯 A/B testing framework for prompt variations
+- 🎯 Regression gate across quality, latency and cost
+- 🎯 Model routing based on task complexity (exploratory)
+
+### Q4: Observability, Integrations & Hardening
+**Timeline:** October to December 2027
+
+Planned:
+- 🎯 Evaluation trend and drift reports published with the docs site
+- 🎯 Optional, future: Prometheus-format metrics export
+- 🎯 Generic outbound webhook, with Slack and Discord recipes
+- 🎯 Multi-arch builds (arm64, amd64)
+- 🎯 OIDC federation instead of long-lived provider keys
+- 🎯 Spike: generate both CI configs from one definition (deferred in ADR 0003)
+
+**Parked for now:** VS Code extension, REST API, Jira/Linear integration, cost forecasting.
+
+### Where the original Year 2 plan stands
+
+- **Partially delivered:** cost tracking (`scripts/cost-tracker.mjs`) and baseline regression detection (`scripts/baseline-compare.mjs`, pass rate only). Both exist from Year 1 but are not run in CI.
+- **Not started:** every other item in the original Year 2 plan. These are rescheduled above.
+
+**Year 2 Success Metrics:**
+- All 4 datasets evaluated in CI on both platforms
+- Provider choice works end to end for Ollama, OpenAI and Anthropic
+- One review script produces comments on both PRs and MRs
+- Baseline gate catches regressions in pass rate, latency and cost
+- Adoption is measured so Year 3 targets can be set from data
+
+---
+
+## Year 3: Platform & Marketplace (Outlook)
+**Timeline:** 2028
+
+An outlook, not a commitment. It will be re-planned in late 2027 using Year 2 results.
+
+### First half (January to June): Easier Adoption
+
+Exploring:
+- 🚀 Guided setup instead of hand-editing YAML
+- 🚀 One-command bootstrap for GitHub and GitLab
+- 🚀 Community-contributed dataset and prompt packs
+- 🚀 Template variants for common use cases
+
+### Second half (July to December): Deeper AI Assistance
+
+Exploring:
 - 🚀 Automated test generation from code changes
-- 🚀 Intelligent bug localization and fix suggestions
-- 🚀 Code refactoring recommendations
-- 🚀 Security vulnerability remediation automation
-- 🚀 Natural language to workflow generation
+- 🚀 Bug localization and fix suggestions on failed pipelines
+- 🚀 Security finding triage and remediation suggestions
+- 🚀 Private and air-gapped model hosting guide
+- 🚀 Plugin points for custom checks
 
-### Q4: Ecosystem & Sustainability
-**Timeline:** Months 34-36
-
-Planned:
-- 🚀 Plugin architecture for extensibility
-- 🚀 Certified partner integrations
-- 🚀 Training and certification program
-- 🚀 SaaS offering (hosted GRAPES platform)
-- 🚀 OpenSSF Scorecard Gold badge
-- 🚀 v3.0.0 stable release
+**Reconsidered:** SaaS hosting, revenue targets, certification programs, SSO/SAML and multi-tenant RBAC were dropped. A template repository inherits identity and access control from the forge it runs on.
 
 **Year 3 Success Metrics:**
-- 100+ active organizations
-- $500K+ ARR from enterprise/SaaS
-- 5,000+ GitHub stars
-- 50+ community contributors
-- Industry-standard reference implementation
+- A new team goes from fork to first evaluation run in under 15 minutes on either platform
+- Dataset and prompt contributions from outside the core team
+- Documented, repeatable air-gapped setup
 
 ---
 
@@ -183,6 +191,7 @@ Planned:
 3. **Security by Default** - Never compromise on supply chain security
 4. **Documentation = Product** - If it's not documented, it doesn't exist
 5. **Open Source DNA** - Transparent roadmap, public issues, community governance
+6. **Both Platforms, One Codebase** - Shared logic in `scripts/`, thin adapters per platform, gaps documented
 
 ---
 
@@ -196,4 +205,4 @@ Want to contribute to the roadmap?
 
 ---
 
-**Last Updated:** 2025-11-12
+**Last Updated:** 2026-11-30

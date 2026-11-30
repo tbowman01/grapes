@@ -42,7 +42,7 @@ function HomepageFeatures() {
   const features = [
     {
       title: '🤖 AI-Powered Evaluation',
-      description: 'Automated code reviews, test coverage reports, and comprehensive evaluation using open-source AI models with Promptfoo.',
+      description: 'Automated evaluation of code review, security and performance prompts using open-source and hosted AI models with Promptfoo.',
     },
     {
       title: '🔐 Security First',

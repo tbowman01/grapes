@@ -133,7 +133,7 @@ Requires `OPENAI_API_KEY`:
 providers:
   - id: openai-gpt4
     config:
-      model: openai:gpt-4-turbo-preview
+      model: openai:<model-id>   # pick from OpenAI's current model list
 ```
 
 ### Anthropic
@@ -142,7 +142,7 @@ Requires `ANTHROPIC_API_KEY`:
 providers:
   - id: anthropic-claude
     config:
-      model: anthropic:messages:claude-3-sonnet-20240229
+      model: anthropic:messages:<model-id>   # pick from Anthropic's current model list
 ```
 
 ## Metrics and Assertions
@@ -256,6 +256,6 @@ Update `Makefile` baseline comparison to use your baseline file.
 ## Resources
 
 - [Promptfoo Documentation](https://promptfoo.dev/docs/intro)
-- [GRAPES Roadmap](../docs/vision/roadmap-2025-2027.md)
+- [GRAPES Roadmap](../docs/vision/roadmap.md)
 - [Contributing Guide](../CONTRIBUTING.md)
 - [ADR: Use Promptfoo](../.adr/0002-use-promptfoo-for-evaluations.md)
