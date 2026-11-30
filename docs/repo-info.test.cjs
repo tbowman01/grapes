@@ -9,6 +9,7 @@ assert.equal(r.provider, 'github');
 assert.equal(r.editUrl, 'https://github.com/tbowman01/grapes/tree/main/docs/');
 assert.equal(r.issuesUrl, 'https://github.com/tbowman01/grapes/issues');
 assert.equal(r.discussionsUrl, 'https://github.com/tbowman01/grapes/discussions');
+assert.equal(r.blobUrl, 'https://github.com/tbowman01/grapes/blob/main/');
 
 // GitHub Actions.
 r = getRepoInfo({ GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'acme/grapes', GITHUB_SERVER_URL: 'https://github.com' });
@@ -22,12 +23,14 @@ assert.equal(r.label, 'GitLab');
 assert.equal(r.editUrl, 'https://gitlab.com/acme/sub/grapes/-/tree/main/docs/');
 assert.equal(r.issuesUrl, 'https://gitlab.com/acme/sub/grapes/-/issues');
 assert.equal(r.discussionsUrl, null);
+assert.equal(r.blobUrl, 'https://gitlab.com/acme/sub/grapes/-/blob/main/');
 
 // Explicit override, trailing slash and .git suffix, self-hosted host, custom branch.
 r = getRepoInfo({ REPO_URL: 'https://gitlab.example.com/team/grapes.git/', DOCS_EDIT_BRANCH: 'develop' });
 assert.equal(r.repoUrl, 'https://gitlab.example.com/team/grapes');
 assert.equal(r.provider, 'gitlab');
 assert.equal(r.editUrl, 'https://gitlab.example.com/team/grapes/-/tree/develop/docs/');
+assert.equal(r.blobUrl, 'https://gitlab.example.com/team/grapes/-/blob/develop/');
 
 // Unknown host needs an explicit provider to get GitLab routes.
 assert.equal(getRepoInfo({ REPO_URL: 'https://git.corp.io/a/b' }).provider, 'unknown');

@@ -15,9 +15,9 @@ including the context, decision, and consequences of each choice.
 
 | # | Title | Date | Status |
 |---|-------|------|--------|
-| 0001 | [1. Record Architecture Decisions](../../.adr/0001-record-architecture-decisions.md) | 2025-11-12 | Accepted |
-| 0002 | [2. Use Promptfoo for AI Model Evaluations](../../.adr/0002-use-promptfoo-for-evaluations.md) | 2025-11-12 | Accepted |
-| 0003 | [3. Support Both GitHub and GitLab](../../.adr/0003-support-github-and-gitlab.md) | 2026-11-27 | Accepted |
+| 0001 | [1. Record Architecture Decisions](https://github.com/tbowman01/grapes/blob/main/.adr/0001-record-architecture-decisions.md) | 2025-11-12 | Accepted |
+| 0002 | [2. Use Promptfoo for AI Model Evaluations](https://github.com/tbowman01/grapes/blob/main/.adr/0002-use-promptfoo-for-evaluations.md) | 2025-11-12 | Accepted |
+| 0003 | [3. Support Both GitHub and GitLab](https://github.com/tbowman01/grapes/blob/main/.adr/0003-support-github-and-gitlab.md) | 2026-11-27 | Accepted |
 
 ## Creating a New ADR
 
