@@ -25,6 +25,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# ...but scripts/lib/ holds shared CI helpers and must be tracked
+!scripts/lib/
 lib64/
 parts/
 sdist/
@@ -87,3 +89,4 @@ Thumbs.db
 # CI caches (GitLab CI)
 .npm/
 .trivycache/
+failure-report.md

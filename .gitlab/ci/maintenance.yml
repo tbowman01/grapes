@@ -26,6 +26,34 @@ auto-label:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
+welcome-mr:
+  extends: .warn-on-skip
+  stage: validate
+  image: $NODE_IMAGE
+  needs: []
+  script:
+    - node scripts/gitlab-welcome.mjs mr
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Counterpart of .github/workflows/workflow-failure-alert.yml. Runs in the
+# special `.post` stage, and only when an earlier job failed (allow_failure
+# jobs do not count). Opens an issue on the default branch and comments on MRs.
+pipeline-failure-alert:
+  extends: .warn-on-skip
+  stage: .post
+  image: $NODE_IMAGE
+  interruptible: false
+  dependencies: []
+  script:
+    - node scripts/gitlab-failure-alert.mjs
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ] && [ -f failure-report.md ]; then
+        node scripts/gitlab-mr-comment.mjs failure-report.md '<!-- grapes-hub:pipeline-failure -->' || [ $? -eq 3 ]
+      fi
+  rules:
+    - when: on_failure
+
 # ------------------------------------------------------------------ ADR index
 adr-index:
   extends: .warn-on-skip
@@ -101,6 +129,17 @@ triage:
         --host-url "$CI_SERVER_URL" \
         --project-id "$CI_PROJECT_ID" \
         --policies-file .triage-policies.yml
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "housekeeping"
+
+# First-time-contributor welcome for issues. GitLab CI has no "issue opened"
+# trigger, so this runs daily and welcomes issues opened in the last 2 days.
+welcome-issues:
+  extends: .warn-on-skip
+  stage: maintenance
+  image: $NODE_IMAGE
+  script:
+    - node scripts/gitlab-welcome.mjs issues --since-days 2
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "housekeeping"
 

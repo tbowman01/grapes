@@ -1,12 +1,12 @@
 # gitlab-triage policies (https://gitlab.com/gitlab-org/ruby/gems/gitlab-triage).
 # Run by the `triage` job in .gitlab/ci/maintenance.yml. GitLab counterpart of
-# the stale / greeting jobs in .github/workflows/housekeeping.yml and
-# onboarding.yml.
+# the stale job in .github/workflows/housekeeping.yml. (The first-time
+# contributor welcome is handled by scripts/gitlab-welcome.mjs.)
 
 resource_rules:
   issues:
     rules:
-      - name: Welcome and flag new issues for triage
+      - name: Flag new issues for triage
         conditions:
           state: opened
           date:
@@ -21,12 +21,6 @@ resource_rules:
         actions:
           labels:
             - "status: needs triage"
-          comment: |
-            👋 Thanks for opening an issue in GRAPES Hub!
-
-            A maintainer will review it and respond as soon as possible. In the
-            meantime, please check that you filled in the issue template, and
-            see the [Contributing Guide](CONTRIBUTING.md).
 
       - name: Mark stale issues
         conditions:

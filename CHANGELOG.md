@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scripts/gitlab-mr-comment.mjs`, `gitlab-auto-label.mjs`, `sync-labels.mjs`,
   `release-notes.sh`, `npm-install.sh`
 - `docs/repo-info.cjs` for provider-neutral docs links
+- GitLab `pipeline-failure-alert` job (issue on default branch, MR comment) and
+  `welcome-mr` / `welcome-issues` jobs for first-time contributors, backed by
+  `scripts/gitlab-failure-alert.mjs`, `gitlab-welcome.mjs` and `lib/gitlab-api.mjs`
 - `make provider` and `make login` targets
 - Platform guide (`docs/docs/platforms.md`) and ADR 0003
 
@@ -32,6 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pre-commit validates GitHub workflows, GitLab CI and Renovate config
 
 ### Fixed
+- GitHub workflows: stop interpolating `workflow_dispatch` input (`release.yml`) and
+  `workflow_run` fields such as branch names (`workflow-failure-alert.yml`) directly
+  into shell/JS; pin `trufflesecurity/trufflehog` to v3.100.1 instead of `@main`
+- `adr-index.yml` now detects new (untracked) index files, which `git diff` ignored
+- `docs-deploy.yml` and `evaluate.yml` no longer fail on `npm ci` when no lockfile is
+  committed (falls back to `npm install` via `scripts/npm-install.sh`)
 - Committed the generated ADR index (`docs/docs/adr.md`, `.adr/README.md`) that the
   docs sidebar references; it was previously never committed
 

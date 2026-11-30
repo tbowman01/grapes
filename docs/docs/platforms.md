@@ -25,6 +25,8 @@ adapter that calls it. See ADR 0003 in the [ADR index](adr.md) for the reasoning
 | Stale issues / PRs | `actions/stale` | `gitlab-triage` + `.triage-policies.yml` |
 | Label sync | `EndBug/label-sync` | `scripts/sync-labels.mjs` |
 | Auto-label PRs/MRs | `onboarding.yml` | `scripts/gitlab-auto-label.mjs` |
+| First-time contributor welcome | `onboarding.yml` | `scripts/gitlab-welcome.mjs` |
+| Pipeline failure alerts | `workflow-failure-alert.yml` | `pipeline-failure-alert` job (`.post` stage) |
 | Dependency updates | Dependabot (or Renovate) | Renovate |
 | Code owners | `CODEOWNERS` (repo root, shared) | `CODEOWNERS` (repo root, shared) |
 | Issue / PR templates | `.github/` (source) | `.gitlab/` (generated) |
@@ -37,14 +39,16 @@ These GitHub features have no direct GitLab equivalent:
 - **Security tab SARIF upload** — GitLab shows Container Scanning findings in
   the merge request and Security dashboard on **Ultimate**; on Free/Premium the
   report is a downloadable job artifact (`trivy-results.json`).
-- **First-time-contributor welcome and auto-assigned reviewers** —
-  `onboarding.yml` reacts to issue/PR events. GitLab CI has no such trigger, so
-  `gitlab-triage` posts a welcome comment and applies `status: needs triage` to
-  *every* new issue on its daily run instead. Use `CODEOWNERS` approval rules
-  for reviewers.
-- **Workflow failure issues** (`workflow-failure-alert.yml`) — not ported.
-  Use GitLab's built-in pipeline failure notifications
-  (Settings → Integrations, or your user notification settings).
+- **Event-driven bots** — `onboarding.yml` reacts to issue/PR events, and GitLab
+  CI has no "issue opened" trigger. Merge requests are welcomed immediately
+  because their pipeline runs on open, but **issues are welcomed by the daily
+  `housekeeping` run**, so expect up to a day of lag. Merge requests from forks
+  run without CI/CD variables (no token) and are not welcomed. Auto-assigned
+  reviewers are not ported; use `CODEOWNERS` approval rules.
+- **Pipeline failure alerts** — the `pipeline-failure-alert` job opens an issue
+  (default branch only, one per commit) and comments on merge requests. It is a
+  pipeline-level check rather than per-workflow, and needs `GITLAB_API_TOKEN`.
+  GitLab's built-in failure notifications also work without any token.
 - **Artifact cleanup** — not needed; every GitLab job sets `expire_in`.
 - **TruffleHog `--only-verified`** — GitLab Secret Detection does not verify
   that a secret is live, so expect more findings.
@@ -80,7 +84,7 @@ All are optional; jobs that need one skip with a warning when it is missing.
 
 | Variable | Scope needed | Used by |
 |---|---|---|
-| `GITLAB_API_TOKEN` | project access token, `api`, Maintainer | MR comments, auto-label, label sync, triage |
+| `GITLAB_API_TOKEN` | project access token, `api`, Maintainer | MR comments, auto-label, welcome, failure alerts, label sync, triage |
 | `GITLAB_PUSH_TOKEN` | project access token, `write_repository` | `adr-index` committing back to the default branch |
 | `RENOVATE_TOKEN` | project access token, `api` + `write_repository` | `renovate` |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | provider keys | `evaluate` |

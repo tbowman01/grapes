@@ -34,8 +34,8 @@ jobs:
           cache-dependency-path: 'docs/package.json'
 
       - name: Install dependencies
-        working-directory: docs
-        run: npm ci
+        # Uses `npm ci` when a lockfile is committed, `npm install` otherwise.
+        run: bash scripts/npm-install.sh docs
 
       - name: Build documentation
         working-directory: docs
