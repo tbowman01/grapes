@@ -15,8 +15,9 @@ RUN apt-get update && apt-get install -y \
 # Copy package files
 COPY package.json package*.json* ./
 
-# Install Node.js dependencies
-RUN npm ci --omit=dev || npm install --omit=dev
+# Install Node.js dependencies. Create node_modules first: with no production
+# dependencies, npm 11 (Node 26) creates no directory and the COPY below fails.
+RUN mkdir -p node_modules && (npm ci --omit=dev || npm install --omit=dev)
 
 # Copy evaluation configs
 COPY eval/ ./eval/
