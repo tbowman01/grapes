@@ -4,13 +4,13 @@ sidebar_position: 10
 
 # Roadmap
 
-GRAPES Hub follows a 3-year strategic roadmap for AI-powered Git automation on GitHub and GitLab. Roadmap months are counted from November 2025, so Year 2 runs November 2026 to October 2027.
+GRAPES Hub follows a 3-year strategic roadmap for AI-powered Git automation on GitHub and GitLab. Year 1 covered November 2025 through December 2026, Year 2 is 2027 and Year 3 is 2028.
 
 ## Current Status: Year 1 Complete, GitHub and GitLab Supported 🎉
 
 **GRAPES Hub v1.0.0** was released on 2025-11-12 with all Year 1 objectives completed. In November 2026 GRAPES gained native **GitHub and GitLab** support (including self-managed GitLab), and the docs site went live on 2026-11-30. See [GitHub & GitLab](platforms) for the feature mapping and known gaps.
 
-Year 2 has just begun. None of the original Year 2 feature items has shipped yet, so the plan below starts by fixing the evaluation foundations.
+Year 2 starts in January 2027. None of the original Year 2 feature items has shipped yet, so the plan below starts by fixing the evaluation foundations.
 
 ---
 
@@ -61,7 +61,7 @@ Deliverables:
 Deliverables:
 - ✅ Dependabot integration for automated updates
 - ✅ Pre-commit hooks and code quality gates
-- ✅ OIDC authentication for workflows
+- 🟡 OIDC authentication for workflows (partial: permission granted; real OIDC federation planned for Year 2 Q4)
 - ✅ Wiki support and docs-to-wiki sync
 - ✅ Developer onboarding automation
 - ✅ First stable release (v1.0.0)
@@ -92,21 +92,22 @@ From here on, new automation is designed for both platforms. An item is not done
 ---
 
 ## Year 2: Intelligence & Scale
-**Timeline:** Months 13-24 (November 2026 to October 2027)
+**Timeline:** 2027
 
 ### Q1: Platform Parity & Evaluation Foundations
-**Timeline:** November 2026 to January 2027
+**Timeline:** January to March 2027
 
 Planned:
 - 🎯 Evaluate all 4 datasets (security and performance are not wired in yet)
 - 🎯 Make provider selection work end to end on GitHub and GitLab
-- 🎯 Refresh model IDs and keep them in one place
+- 🎯 Choose hosted models from one place; docs no longer hardcode model names
+- 🎯 Make `make test` run the Python tests instead of a failing placeholder
 - 🎯 Baseline comparison on latency and cost, not only pass rate, run from CI
 - 🎯 Enable the Dependency graph so Dependency Review runs on GitHub
 - 🎯 Real evaluation summaries in PR and MR comments
 
 ### Q2: AI-Powered Code Review
-**Timeline:** February to April 2027
+**Timeline:** April to June 2027
 
 Planned:
 - 🎯 Automated PR and MR review comments with LLM analysis
@@ -116,7 +117,7 @@ Planned:
 - 🎯 Test coverage analysis and recommendations (stretch)
 
 ### Q3: Multi-Model Orchestration
-**Timeline:** May to July 2027
+**Timeline:** July to September 2027
 
 Planned:
 - 🎯 Ensemble evaluation (compare multiple models)
@@ -126,11 +127,11 @@ Planned:
 - 🎯 Model routing based on task complexity (exploratory)
 
 ### Q4: Observability, Integrations & Hardening
-**Timeline:** August to October 2027
+**Timeline:** October to December 2027
 
 Planned:
 - 🎯 Evaluation trend and drift reports published with the docs site
-- 🎯 Optional Prometheus-format metrics export
+- 🎯 Optional, future: Prometheus-format metrics export
 - 🎯 Generic outbound webhook, with Slack and Discord recipes
 - 🎯 Multi-arch builds (arm64, amd64)
 - 🎯 OIDC federation instead of long-lived provider keys
@@ -153,11 +154,11 @@ Planned:
 ---
 
 ## Year 3: Platform & Marketplace (Outlook)
-**Timeline:** Months 25-36 (November 2027 to October 2028)
+**Timeline:** 2028
 
 An outlook, not a commitment. It will be re-planned in late 2027 using Year 2 results.
 
-### First half: Easier Adoption
+### First half (January to June): Easier Adoption
 
 Exploring:
 - 🚀 Guided setup instead of hand-editing YAML
@@ -165,7 +166,7 @@ Exploring:
 - 🚀 Community-contributed dataset and prompt packs
 - 🚀 Template variants for common use cases
 
-### Second half: Deeper AI Assistance
+### Second half (July to December): Deeper AI Assistance
 
 Exploring:
 - 🚀 Automated test generation from code changes

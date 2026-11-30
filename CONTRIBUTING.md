@@ -123,7 +123,7 @@ behaviour:
 - Observability and integrations
 - Guided setup and community dataset packs
 
-See `docs/vision/roadmap-2025-2027.md` for detailed roadmap.
+See `docs/vision/roadmap.md` for detailed roadmap.
 
 ## Issue Guidelines
 

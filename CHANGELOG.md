@@ -120,14 +120,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Planned for Year 2 (Nov 2026 - Oct 2027)
-- Evaluation foundations: all 4 datasets, working provider selection, current model IDs,
-  baseline comparison on latency and cost in CI
+### Planned for Year 2 (2027)
+- Evaluation foundations: all 4 datasets, working provider selection, model choice in one
+  place, baseline comparison on latency and cost in CI, a working `make test`
 - AI-powered PR/MR code review on GitHub and GitLab
 - Multi-model orchestration
 - Trend reports, webhook notifications and multi-arch images
 
-See `docs/vision/roadmap-2025-2027.md` for details.
+See `docs/vision/roadmap.md` for details.
 
 ## Release Notes
 

@@ -4,9 +4,9 @@
 **Created:** 2025-11-11
 **Last Updated:** 2026-11-30
 
-> The file name still says 2025-2027 so existing links keep working. The plan now
-> runs to October 2028. Roadmap months are counted from November 2025, so Year 2 is
-> **November 2026 - October 2027** and Year 3 is **November 2027 - October 2028**.
+> Year 1 covered November 2025 through December 2026. Year 2 is the calendar year
+> **2027** and Year 3 is **2028**. December 2026 is a short bridge for the "Immediate
+> Next Steps" below. This file was `roadmap-2025-2027.md` before the 2026-11-30 refresh.
 
 ---
 
@@ -23,6 +23,9 @@ workflows, a container image, scripts, an evaluation config, ADRs and a docs sit
   [ADR 0003](../../.adr/0003-support-github-and-gitlab.md) (`0aa3e8a`, `17def1e`, merged in #1)
 - ✅ Docs site builds and is live at https://tbowman01.github.io/grapes/ (2026-11-30, #19)
 - ✅ Trivy action pinned by commit SHA, ADR index status parsing fixed (#16)
+- ✅ Docs accuracy pass (this refresh): README tree and run steps match the repo, the missing
+  `scripts/run-eval.sh` reference is replaced by `make eval-local`, and hardcoded hosted model
+  IDs are replaced by `<model-id>` placeholders in the docs and the commented provider examples
 
 ### What is still thin:
 - ❌ `eval/promptfoo.yaml` evaluates 2 of the 4 datasets; the security and performance
@@ -31,7 +34,8 @@ workflows, a container image, scripts, an evaluation config, ADRs and a docs sit
   matrix of `[ollama]`, so the dispatch `provider` input does nothing
 - ❌ `scripts/baseline-compare.mjs` compares pass rate only (no latency or cost), and it, the
   report generator and the cost tracker run from `make` targets, not from CI
-- ❌ Model IDs in `eval/promptfoo.yaml` and several docs pages are out of date
+- ❌ `make test` runs `npm test`, which is a placeholder that always fails; the Python tests
+  in `tests/` are not wired to it
 - ❌ PR and MR evaluation comments are status stubs (`evaluate.yml`, `scripts/gitlab-mr-comment.mjs`)
   with no results in them
 - ❌ Dependency Review needs the repository's Dependency graph switched on (documented in
@@ -48,7 +52,7 @@ starts there.
 ## Strategic Roadmap Vision 🎯
 
 ### **YEAR 1: Foundation & Core Automation** ✅ COMPLETE
-Planned for Nov 2025 - Oct 2026; **shipped as v1.0.0 on 2025-11-12**.
+Planned for Nov 2025 - Dec 2026; **shipped as v1.0.0 on 2025-11-12**.
 
 **Q1: Infrastructure Bootstrap** (Months 1-3) - `249694c`
 - ✅ Repository scaffolding (directory structure, .gitignore, package.json)
@@ -80,9 +84,10 @@ Planned for Nov 2025 - Oct 2026; **shipped as v1.0.0 on 2025-11-12**.
 - ✅ Dependabot OR Renovate integration (Dependabot for GitHub; Renovate added later for
   GitLab, per ADR 0003)
 - ✅ Pre-commit hooks and code quality gates
-- ✅ Least-privilege OIDC authentication for workflows
-  (partial in practice: `id-token: write` is granted, but registry login still uses
-  `GITHUB_TOKEN`; real OIDC federation is carried to Year 2 Q4)
+- 🟡 Least-privilege OIDC authentication for workflows
+  (partial: `id-token: write` is granted in `build-image.yml`, `release.yml` and
+  `docs-deploy.yml`, but registry login still uses `GITHUB_TOKEN`; real OIDC
+  federation is carried to Year 2 Q4)
 - ✅ Wiki support and docs-to-wiki sync
 - ✅ Developer onboarding automation
 - ✅ First stable release (v1.0.0)
@@ -114,22 +119,23 @@ on both, or the gap is written down in `platforms.md`.
 
 ---
 
-### **YEAR 2: Intelligence & Scale** (Months 13-24: Nov 2026 - Oct 2027)
+### **YEAR 2: Intelligence & Scale** (2027)
 
-Year 2 has just begun. The original quarters are re-planned around the gaps above:
+Year 2 starts in January 2027. The original quarters are re-planned around the gaps above:
 fix the evaluation foundations first, then build review and orchestration on top.
 
-**Q1: Platform Parity & Evaluation Foundations** (Nov 2026 - Jan 2027)
+**Q1: Platform Parity & Evaluation Foundations** (Jan - Mar 2027)
 - 🎯 Wire the security and performance datasets into `eval/promptfoo.yaml` (all 4 evaluated)
 - 🎯 Make provider selection real: `EVAL_MODEL_PROVIDER` and the dispatch/pipeline input
   choose the Promptfoo provider on GitHub and GitLab; drop the fixed `[ollama]` matrix
-- 🎯 Refresh model IDs and keep them in one place (config or env override), with docs that
-  point at the provider's model list instead of hardcoding names
+- 🎯 Choose hosted models from one place (config or env override); docs and examples no
+  longer hardcode model names
+- 🎯 Make `make test` real: run the Python tests in `tests/`, replacing the failing `npm test` placeholder
 - 🎯 Extend baseline comparison to latency and cost, and run it from CI on both platforms
 - 🎯 Enable the Dependency graph on the GitHub repo so Dependency Review runs
 - 🎯 Real evaluation summaries (pass rate, cost) in PR and MR comments, replacing the stubs
 
-**Q2: AI-Powered Code Review** (Feb - Apr 2027) - was Y2 Q1
+**Q2: AI-Powered Code Review** (Apr - Jun 2027) - was Y2 Q1
 - 🎯 Automated PR/MR review comments with LLM analysis, from one shared script and a thin
   adapter per platform
 - 🎯 Customizable review rules/prompts (repo-level config)
@@ -137,16 +143,16 @@ fix the evaluation foundations first, then build review and orchestration on top
 - 🎯 Code quality scoring and suggestions
 - 🎯 Test coverage analysis and recommendations (stretch)
 
-**Q3: Multi-Model Orchestration** (May - Jul 2027) - was Y2 Q2
+**Q3: Multi-Model Orchestration** (Jul - Sep 2027) - was Y2 Q2
 - 🎯 Ensemble evaluation (compare multiple models side by side in one run)
 - 🎯 Cost and token usage tracking in CI, with budgets that fail the job
 - 🎯 A/B testing for prompt variations
 - 🎯 Regression gate across quality, latency and cost (builds on Q1)
 - 🎯 Model routing based on task complexity (exploratory; keep only if ensembles show a payoff)
 
-**Q4: Observability, Integrations & Hardening** (Aug - Oct 2027) - was Y2 Q3 + Q4, slimmed
+**Q4: Observability, Integrations & Hardening** (Oct - Dec 2027) - was Y2 Q3 + Q4, slimmed
 - 🎯 Evaluation trend and drift reports published with the docs site (static, no server to run)
-- 🎯 Optional metrics export in Prometheus format, for teams that already run Grafana
+- 🎯 Optional, future: metrics export in Prometheus format for teams that already run Grafana
 - 🎯 Generic outbound webhook for results, with Slack/Discord/Teams as documented recipes
 - 🎯 Multi-arch image builds (amd64 + arm64) on both platforms
 - 🎯 OIDC federation instead of long-lived provider keys, where the forge supports it
@@ -156,6 +162,7 @@ fix the evaluation foundations first, then build review and orchestration on top
 
 **Parked for now, revisit on demand:** VS Code extension, REST API, Jira/Linear issue
 creation, cost forecasting. They are large for a template project and have no requester yet.
+Grafana-style dashboards stay an optional future add-on.
 
 **Year 2 Success Metrics:**
 - All 4 datasets evaluated in CI on both GitHub and GitLab
@@ -169,18 +176,18 @@ creation, cost forecasting. They are large for a template project and have no re
 
 ---
 
-### **YEAR 3: Platform & Marketplace** (Months 25-36: Nov 2027 - Oct 2028) - OUTLOOK
+### **YEAR 3: Platform & Marketplace** (2028) - OUTLOOK
 
 An outlook, not a commitment. It will be re-planned in Q4 2027 using Year 2 results.
 
-**H1 (Nov 2027 - Apr 2028): Easier Adoption**
+**H1 (Jan - Jun 2028): Easier Adoption**
 - 🚀 Guided setup for new users (a configuration wizard or generator instead of hand-editing YAML)
 - 🚀 One-command bootstrap for GitHub and GitLab (variables, schedules, labels);
   other forges only if someone asks, via the existing provider abstraction
 - 🚀 Community-contributed dataset and prompt packs, with a review checklist
 - 🚀 Template variants for common use cases
 
-**H2 (May - Oct 2028): Deeper AI Assistance**
+**H2 (Jul - Dec 2028): Deeper AI Assistance**
 - 🚀 Automated test generation from code changes
 - 🚀 Bug localization and fix suggestions on failed pipelines
 - 🚀 Security finding triage and remediation suggestions (suggest, never auto-merge)
@@ -217,7 +224,7 @@ docs for it exist.
 | Cost optimization and token tracking | Partial | `scripts/cost-tracker.mjs`, `make cost-report`, a `cost` assertion in `eval/promptfoo.yaml` (Y1 Q2, `fcd3fb5`); not run in CI, no token counts | Q3 2027 |
 | A/B testing for prompts | Not started | None | Q3 2027 |
 | Regression detection against baselines | Partial | `scripts/baseline-compare.mjs` (pass rate only), `make baseline-compare`, a single example baseline; not run in CI | Q1 2027 (latency/cost, CI), Q3 2027 (gate) |
-| Y2 Q3 Grafana/Prometheus metrics | Not started | None | Q4 2027, optional export |
+| Y2 Q3 Grafana/Prometheus metrics | Not started | None | Optional future; Q4 2027 at the earliest |
 | Evaluation drift detection and alerting | Not started | No history is stored between runs | Q4 2027, as static trend reports |
 | Performance benchmarking dashboard | Not started | `scripts/generate-report.mjs` is a single-run HTML report (Y1) | Q4 2027, with trend reports |
 | Cost analysis and forecasting | Not started | Analysis only, in `cost-tracker.mjs` | Forecasting parked |
@@ -246,15 +253,15 @@ above) and the 2026-11-30 hardening fixes (#16, #19, #22).
 
 ---
 
-## Immediate Next Steps (December 2026) 🏃
+## Immediate Next Steps (December 2026, before Year 2 starts) 🏃
 
 1. Add the security and performance datasets to `eval/promptfoo.yaml`
 2. Make `EVAL_MODEL_PROVIDER` and the dispatch/pipeline provider input choose the provider
-3. Refresh model IDs in `eval/promptfoo.yaml`, `eval/README.md`,
-   `docs/docs/evaluation/providers.md` and `docs/docs/getting-started/configuration.md`
+3. Choose hosted models from one config or env setting
 4. Add latency and cost checks to `scripts/baseline-compare.mjs` and call it from CI
-5. Enable the Dependency graph in the GitHub repository settings
-6. Open tracking issues for Year 2 Q1 using the `roadmap: year2` label
+5. Replace the placeholder `npm test` behind `make test` with the Python tests
+6. Enable the Dependency graph in the GitHub repository settings
+7. Open tracking issues for the Year 2 Q1 items using the `roadmap: year2` label
 
 ---
 
@@ -263,4 +270,4 @@ above) and the 2026-11-30 hardening fixes (#16, #19, #22).
 | Date | Version | Changes | Author |
 |------|---------|---------|--------|
 | 2025-11-11 | 0.1 | Initial roadmap draft | Claude |
-| 2026-11-30 | 1.0 | Year 1 marked complete (v1.0.0, 2025-11-12); GitHub + GitLab milestone added; Year 2 re-planned with a carry-over ledger; Year 3 reduced to an outlook | Claude |
+| 2026-11-30 | 1.0 | Year 1 marked complete (v1.0.0, 2025-11-12); GitHub + GitLab milestone added; Year 2 (2027) re-planned with a carry-over ledger; Year 3 (2028) reduced to an outlook; file renamed from `roadmap-2025-2027.md` | Claude |

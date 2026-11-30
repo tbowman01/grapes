@@ -37,10 +37,10 @@ make eval-local    # or directly with npx promptfoo
 
 | Provider | Example model ID | API key variable |
 |----------|------------------|------------------|
-| OpenAI | `openai:gpt-4-turbo-preview` | `OPENAI_API_KEY` |
-| Anthropic | `anthropic:messages:claude-3-sonnet-20240229` | `ANTHROPIC_API_KEY` |
+| OpenAI | `openai:<model-id>` | `OPENAI_API_KEY` |
+| Anthropic | `anthropic:messages:<model-id>` | `ANTHROPIC_API_KEY` |
 
-The model IDs in the template are examples and may be outdated. Check each provider's current model list and update `model:` before you enable an entry.
+The template does not pin hosted model names, because they go out of date. Replace `<model-id>` with a model from the provider's current model list (see the Promptfoo provider documentation linked above) before you enable an entry.
 
 For local runs, put the keys in `.env` (never commit them). In CI they come from repository secrets on GitHub, or masked CI/CD variables on GitLab (see [Platforms](../platforms)).
 
