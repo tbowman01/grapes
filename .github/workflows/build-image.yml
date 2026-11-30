@@ -19,6 +19,9 @@ permissions:
   contents: read
   packages: write
   id-token: write
+  # Required by github/codeql-action/upload-sarif to publish Trivy results
+  # to the Security tab.
+  security-events: write
 
 env:
   REGISTRY: ghcr.io
