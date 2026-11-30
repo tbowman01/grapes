@@ -132,7 +132,9 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'sbom'
-          input: 'sbom.cyclonedx.json'
+          # trivy-action runs `trivy <scan-type> <scan-ref>`; `input` is only for
+          # image tarballs, so the SBOM path must be passed as scan-ref.
+          scan-ref: 'sbom.cyclonedx.json'
           format: 'table'
           severity: 'CRITICAL,HIGH'
 
