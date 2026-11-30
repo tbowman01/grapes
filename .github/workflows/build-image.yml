@@ -63,6 +63,22 @@ jobs:
             type=sha,prefix={{branch}}-,enable=${{ github.event_name == 'push' && github.ref_type == 'branch' }}
             type=raw,value=latest,enable={{is_default_branch}}
 
+      # Build and load the image locally first, and make sure it actually starts
+      # and runs an evaluation, so a broken image is never pushed.
+      - name: Build image for smoke test
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: containers/automation-runner/Dockerfile
+          load: true
+          push: false
+          tags: automation-runner:smoke
+          cache-from: type=gha
+          platforms: linux/amd64
+
+      - name: Smoke test image
+        run: sh scripts/smoke-test-image.sh automation-runner:smoke
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
