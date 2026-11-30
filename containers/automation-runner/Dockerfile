@@ -1,7 +1,7 @@
 # ============================================
 # Build Stage - Install dependencies
 # ============================================
-FROM node:22-bookworm AS build
+FROM node:26-bookworm AS build
 
 WORKDIR /app
 
