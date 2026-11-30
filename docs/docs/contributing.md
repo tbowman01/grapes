@@ -60,8 +60,8 @@ make format
 ### Future Areas
 - AI-powered code review features
 - Multi-model orchestration
-- Web UI development
-- Enterprise features
+- Observability and integrations
+- Guided setup and community dataset packs
 
 ## Commit Message Guidelines
 

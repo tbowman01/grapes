@@ -108,7 +108,10 @@ Licensed under MIT License.
 ---
 
 ## 🔮 Roadmap
-- [ ] AI-powered PR summaries
-- [ ] Multi-model evaluation orchestration
-- [ ] Real-time feedback in PR comments
 - [x] GitHub Pages / GitLab Pages docs auto-deployment
+- [x] GitHub and GitLab (including self-managed) support
+- [ ] Real evaluation results in PR/MR comments
+- [ ] AI-powered PR/MR review comments
+- [ ] Multi-model evaluation orchestration
+
+See the [full roadmap](docs/vision/roadmap-2025-2027.md) for Year 1 (complete) and the 2027 plan.
