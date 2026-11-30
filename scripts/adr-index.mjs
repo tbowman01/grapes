@@ -60,7 +60,11 @@ function extractDate(filePath) {
 function extractStatus(filePath) {
   try {
     const content = fs.readFileSync(filePath, 'utf8');
-    const statusMatch = content.match(/Status:\s*(\w+)/i);
+    // Template form: a "## Status" heading with the value on the next non-empty line.
+    // Legacy form: an inline "Status: Accepted" line.
+    const statusMatch =
+      content.match(/^#{1,6}\s*Status\s*\r?\n(?:\s*\r?\n)*\s*\**([A-Za-z]+)/im) ||
+      content.match(/^\s*\**Status\**:\s*\**([A-Za-z]+)/im);
     return statusMatch ? statusMatch[1] : 'Unknown';
   } catch (error) {
     return 'Unknown';
