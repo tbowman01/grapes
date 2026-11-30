@@ -19,6 +19,7 @@ adapter that calls it. See ADR 0003 in the [ADR index](adr.md) for the reasoning
 | SBOM | Syft (CycloneDX) | Trivy (CycloneDX + SPDX) |
 | Dependency / license review | `dependency-review-action` | Trivy `fs` on merge requests |
 | Secret scanning | TruffleHog | GitLab Secret Detection template |
+| Static analysis (SAST) | none | GitLab SAST template |
 | Docs site | GitHub Pages | GitLab Pages (`pages` job) |
 | Releases | `release.yml` | `.gitlab/ci/release.yml` (Release + Generic Package Registry) |
 | ADR index | `adr-index.yml` | `adr-index` job |
@@ -30,6 +31,7 @@ adapter that calls it. See ADR 0003 in the [ADR index](adr.md) for the reasoning
 | Dependency updates | Dependabot (or Renovate) | Renovate |
 | Code owners | `CODEOWNERS` (repo root, shared) | `CODEOWNERS` (repo root, shared) |
 | Issue / PR templates | `.github/` (source) | `.gitlab/` (generated) |
+| Repository mirroring | `mirror-to-gitlab.yml` pushes `main` + tags | receives the mirror (see [below](#mirroring-github-to-gitlab)) |
 
 ## Differences and gaps
 
@@ -59,10 +61,16 @@ These GitHub features have no direct GitLab equivalent:
 
 ### 1. Create the project
 
-```bash
-git remote add gitlab git@gitlab.com:<namespace>/<project>.git
-git push gitlab --all && git push gitlab --tags
-```
+There are two ways to run on GitLab:
+
+- **Standalone:** GitLab is the only home, or you develop on both independently. Push the repository yourself:
+
+  ```bash
+  git remote add gitlab git@gitlab.com:<namespace>/<project>.git
+  git push gitlab --all && git push gitlab --tags
+  ```
+
+- **Mirror of GitHub:** GitHub stays the primary and GitLab runs its own pipelines on a copy. Follow [Mirroring GitHub to GitLab](#mirroring-github-to-gitlab) instead of pushing by hand.
 
 Check detection with `make provider`. For a self-managed instance whose host
 does not contain "gitlab", set `GIT_PROVIDER=gitlab` (see `.env.example`).
@@ -127,6 +135,42 @@ Unchanged from before: enable Actions, Pages, and GHCR. Dependabot is
 configured in `.github/dependabot.yml`. To use Renovate on GitHub instead,
 install the Renovate app and delete `dependabot.yml` so you do not get duplicate
 update PRs.
+
+## Mirroring GitHub to GitLab
+
+Use this when GitHub is the primary repository and GitLab should run its own pipelines on an up-to-date copy.
+
+GitLab's built-in **pull** mirroring, and "Run CI/CD for external repository" which is built on it, require **GitLab Premium** or above. GitLab's **push** mirrors go the other way, from GitLab to the target, so don't point one at the GitHub primary: it can overwrite or delete GitHub branches. On the Free tier, GitHub pushes to GitLab instead, using `.github/workflows/mirror-to-gitlab.yml`.
+
+### Setup
+
+1. **Create an empty GitLab project.** Choose **New project → Create blank project**, and **uncheck** "Initialize repository with a README", "Enable Static Application Security Testing (SAST)" and "Enable Secret Detection". Each of those creates a commit on GitLab's `main`, which makes it diverge from GitHub and causes the first mirror push to be rejected. Both scanners are already configured in `.gitlab/ci/security.yml`.
+2. **Create a GitLab project access token** (**Settings → Access tokens**) with the **Maintainer** role and the **`write_repository`** scope. Maintainer is required to push to the protected `main`.
+3. **Configure GitHub** (**Settings → Secrets and variables → Actions**):
+   - Secret **`GITLAB_MIRROR_TOKEN`**: the token from step 2.
+   - Variable **`GITLAB_MIRROR_REPO`**: the project path without a scheme, for example `gitlab.com/acme/grapes`.
+4. **Run the workflow** once from **Actions → Mirror to GitLab → Run workflow**. After that it runs on every push to `main` and every `v*` tag.
+
+Without the variable or the secret, the workflow skips with a warning, so forks and copies of this template don't push anywhere.
+
+### How it behaves
+
+- It pushes `main` and all tags. Other branches stay on GitHub, and reviews happen in GitHub pull requests.
+- It never force-pushes. If GitLab's `main` has commits that aren't on GitHub, the push is rejected and the job fails, which triggers the [failure alert](cicd/workflows#workflow-failure-alert). To fix it, remove the extra commits on GitLab, or recreate the project empty, then re-run the workflow.
+- Each push starts the GitLab pipeline like any other push.
+
+### GitLab settings for a mirror
+
+Anything that writes to GitLab's `main` breaks the mirror, so on a mirror:
+
+| Setting | Why |
+|---|---|
+| Leave **`GITLAB_PUSH_TOKEN`** unset | The `adr-index` job would commit an index with GitLab links to `main`. Without the token it skips, and the index committed on GitHub is used. |
+| Don't schedule **Renovate** (`SCHEDULE=renovate`) | Dependabot updates the GitHub primary; Renovate MRs on the mirror can't be merged there. |
+| **Do** set **`GITLAB_API_TOKEN`** | MR comments, labels and failure alerts only write to GitLab issues and MRs, not the repository. |
+| Optionally protect `main` with **Allowed to push: Maintainers** and no one else | Keeps people from committing directly to the mirror. |
+
+Branches deleted on GitHub aren't deleted on GitLab. The mirror only pushes `main` and tags, so it creates no other branches there anyway.
 
 ## Keeping the platforms in sync
 

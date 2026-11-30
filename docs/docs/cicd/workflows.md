@@ -20,7 +20,8 @@ Shared logic lives in `scripts/`, not in the CI YAML, so both platforms behave t
 | Release | `release.yml` | `v*.*.*` tags, manual with a version |
 | Housekeeping | `housekeeping.yml` | Daily at 00:00 UTC, manual |
 | Developer Onboarding | `onboarding.yml` | New issues and new pull requests |
-| Workflow Failure Alert | `workflow-failure-alert.yml` | Completion of the build, evaluation, security and docs workflows |
+| Mirror to GitLab | `mirror-to-gitlab.yml` | Push to `main`, `v*` tags, manual (only when configured) |
+| Workflow Failure Alert | `workflow-failure-alert.yml` | Completion of the build, evaluation, security, docs and mirror workflows |
 
 ## Build and Publish Container Image
 
@@ -82,9 +83,13 @@ A daily maintenance workflow:
 
 On new issues and pull requests, posts a welcome message for first-time contributors, assigns reviewers and adds labels. Pull requests are handled with `pull_request_target`, so these jobs can write to PRs from forks. They only ever check out the base branch (the default for `pull_request_target`), never the PR's code. Keep it that way if you edit them.
 
+## Mirror to GitLab
+
+Pushes `main` and all tags to a GitLab copy of the repository, so GitLab runs its own pipeline on every change while GitHub stays the primary. It never force-pushes: if GitLab's `main` has diverged, the job fails instead. It only runs when the `GITLAB_MIRROR_REPO` variable and `GITLAB_MIRROR_TOKEN` secret are set, and skips with a warning otherwise. See [Mirroring GitHub to GitLab](../platforms#mirroring-github-to-gitlab).
+
 ## Workflow Failure Alert
 
-When one of the build, evaluation, security or docs workflows fails on `main`, opens an issue labelled `workflow-failure` that links to the failed run. If an open issue already exists for the same workflow and commit, it doesn't open a duplicate.
+When one of the build, evaluation, security, docs or mirror workflows fails on `main`, opens an issue labelled `workflow-failure` that links to the failed run. If an open issue already exists for the same workflow and commit, it doesn't open a duplicate.
 
 ## Secrets and permissions
 
@@ -92,5 +97,6 @@ When one of the build, evaluation, security or docs workflows fails on `main`, o
 |--------|---------|
 | `GITHUB_TOKEN` (automatic) | GHCR login, Pages, PR comments, issues, labels |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | AI Model Evaluation, only when a hosted provider is enabled |
+| `GITLAB_MIRROR_TOKEN` (+ variable `GITLAB_MIRROR_REPO`) | Mirror to GitLab, optional |
 
 Each workflow declares the minimum `permissions:` it needs. For the GitLab tokens (`GITLAB_API_TOKEN`, `GITLAB_PUSH_TOKEN`, `RENOVATE_TOKEN`) and pipeline schedules, see [Platforms](../platforms).
