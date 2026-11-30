@@ -51,6 +51,8 @@ function getRepoInfo(env = process.env) {
     // GitHub Discussions has no GitLab equivalent; null means "don't render".
     discussionsUrl: provider === 'github' ? `${repoUrl}/discussions` : null,
     editUrl: `${repoUrl}${route}/tree/${branch}/docs/`,
+    // Prefix for linking to a file in the repo (outside the docs site), e.g. `${blobUrl}.adr/0001-x.md`.
+    blobUrl: `${repoUrl}${route}/blob/${branch}/`,
   };
 }
 

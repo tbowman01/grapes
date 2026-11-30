@@ -9,6 +9,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -16,6 +17,11 @@ const __dirname = path.dirname(__filename);
 
 const ADR_DIR = path.join(__dirname, '..', '.adr');
 const OUTPUT_FILE = path.join(__dirname, '..', 'docs', 'docs', 'adr.md');
+
+// .adr/ is outside the Docusaurus docs plugin, so a relative link to it is a
+// broken link at build time. Link to the file in the repository instead,
+// resolved per platform (GitHub/GitLab, self-hosted) by repo-info.cjs.
+const repo = createRequire(import.meta.url)('../docs/repo-info.cjs').getRepoInfo();
 
 /**
  * Extract title from ADR markdown file
@@ -130,9 +136,9 @@ function generateIndex(adrFiles) {
     const title = extractTitle(filePath);
     const date = extractDate(filePath);
     const status = extractStatus(filePath);
-    const relativePath = `../../.adr/${file}`;
+    const fileUrl = `${repo.blobUrl}.adr/${file}`;
 
-    lines.push(`| ${number} | [${title}](${relativePath}) | ${date} | ${status} |`);
+    lines.push(`| ${number} | [${title}](${fileUrl}) | ${date} | ${status} |`);
   }
 
   lines.push('');
