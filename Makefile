@@ -56,12 +56,15 @@ scan: ## Vulnerability scan with Trivy
 
 eval: ## Run Promptfoo evaluations
 	@echo "Running evaluations..."
+	@# Run as your UID so results can be written to the mounted eval/ directory;
+	@# HOME=/tmp gives Promptfoo a writable config dir for that UID.
 	docker run --rm \
 		-v $(PWD)/eval:/work \
 		-w /work \
+		--user $$(id -u):$$(id -g) -e HOME=/tmp \
 		--network host \
 		$(FULL_IMAGE_NAME) \
-		npx --yes promptfoo@latest eval -c promptfoo.yaml
+		promptfoo eval -c promptfoo.yaml
 
 eval-local: ## Run evaluations locally (without Docker)
 	@echo "Running evaluations locally..."

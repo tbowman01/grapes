@@ -3,10 +3,14 @@
 # ============================================
 FROM node:26-trixie AS build
 
+# Promptfoo version bundled in the image (the runtime has no npm/npx, so it
+# can't be fetched at run time). Override with --build-arg PROMPTFOO_VERSION=...
+ARG PROMPTFOO_VERSION=0.126.0
+
 WORKDIR /app
 
-# Install system dependencies for native modules
-RUN apt-get update && apt-get install -y \
+# Install system dependencies for native modules (e.g. Promptfoo's SQLite driver)
+RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     make \
     g++ \
@@ -15,34 +19,43 @@ RUN apt-get update && apt-get install -y \
 # Copy package files
 COPY package.json package*.json* ./
 
-# Install Node.js dependencies. Create node_modules first: with no production
-# dependencies, npm 11 (Node 26) creates no directory and the COPY below fails.
+# Install the project's production dependencies. Create node_modules first:
+# with no production dependencies, npm 11 (Node 26) creates no directory and
+# the COPY into the runtime stage fails.
 RUN mkdir -p node_modules && (npm ci --omit=dev || npm install --omit=dev)
 
-# Copy evaluation configs
-COPY eval/ ./eval/
+# Install the pinned Promptfoo CLI into its own prefix
+RUN npm install --prefix /opt/promptfoo --omit=dev --no-audit --no-fund \
+      "promptfoo@${PROMPTFOO_VERSION}" \
+    && /usr/local/bin/node /opt/promptfoo/node_modules/promptfoo/dist/src/entrypoint.js --version
+
+# Working directory owned by the distroless nonroot user (UID/GID 65532), so
+# results can be written without a mount. Distroless has no shell to chown.
+RUN mkdir -p /work
 
 # ============================================
 # Runtime Stage - Distroless for security
 # ============================================
+# No shell, npm or npx. The image's own Node (/nodejs/bin/node, same major
+# version and Debian release as the build stage, so native modules match)
+# runs entrypoint.mjs, which dispatches to promptfoo / node.
 FROM gcr.io/distroless/nodejs26-debian13:nonroot
 
+COPY --from=build --chown=65532:65532 /work /work
 WORKDIR /work
 
-# Copy Node.js runtime and modules from build stage
-COPY --from=build /usr/local/bin/node /usr/local/bin/node
 COPY --from=build /app/node_modules /usr/local/lib/node_modules
+COPY --from=build /opt/promptfoo /opt/promptfoo
+COPY containers/automation-runner/entrypoint.mjs /opt/entrypoint.mjs
 
-# Copy entrypoint script
-COPY --chown=nonroot:nonroot containers/automation-runner/entrypoint.sh /entrypoint.sh
+ENV NODE_PATH=/usr/local/lib/node_modules \
+    PROMPTFOO_DISABLE_TELEMETRY=1 \
+    PROMPTFOO_DISABLE_UPDATE=1
 
-# Set environment
-ENV NODE_PATH=/usr/local/lib/node_modules
-ENV PATH=/usr/local/bin:$PATH
-
-# Use non-root user (distroless default)
+# Use non-root user (distroless default; HOME=/home/nonroot is writable)
 USER nonroot
 
-# Default command
-ENTRYPOINT ["/entrypoint.sh"]
-CMD ["node", "--version"]
+# Default: print Node and Promptfoo versions. Run evaluations with e.g.
+#   docker run --rm -v "$PWD/eval:/work" <image> promptfoo eval -c promptfoo.yaml
+ENTRYPOINT ["/nodejs/bin/node", "/opt/entrypoint.mjs"]
+CMD ["--version"]

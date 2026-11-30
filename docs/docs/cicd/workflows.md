@@ -27,7 +27,8 @@ Shared logic lives in `scripts/`, not in the CI YAML, so both platforms behave t
 
 Builds the `automation-runner` image from `containers/automation-runner/Dockerfile` and publishes it to GHCR as `ghcr.io/<owner>/<repo>/automation-runner`.
 
-- **Pull requests** build the image but don't push it, which checks that the Dockerfile still builds.
+- **Every run** first builds the image locally and runs `scripts/smoke-test-image.sh`. The script checks that the container starts, reports its Node and Promptfoo versions, and completes an offline evaluation as both the default user and a host UID. A failing image is never pushed. GitLab's `build-image` job runs the same script.
+- **Pull requests** build and smoke-test the image but don't push it.
 - **Pushes to `main`** push the image tagged `main`, `main-<short-sha>` and `latest`, then generate an SBOM and run a Trivy scan (see [Security](security)).
 - **Version tags** push semver tags (`1.2.3`, `1.2`, `1`).
 

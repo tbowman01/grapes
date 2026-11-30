@@ -64,7 +64,7 @@ required_files=(
     "package.json"
     "Makefile"
     "containers/automation-runner/Dockerfile"
-    "containers/automation-runner/entrypoint.sh"
+    "containers/automation-runner/entrypoint.mjs"
     "eval/promptfoo.yaml"
     "scripts/lib/git-provider.sh"
 )

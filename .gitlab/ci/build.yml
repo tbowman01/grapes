@@ -52,6 +52,10 @@ build-image:
         $LABELS $TAGS \
         -f containers/automation-runner/Dockerfile .
 
+      # Make sure the image starts and runs an evaluation before pushing it
+      # (shared with build-image.yml).
+      sh scripts/smoke-test-image.sh "$IMAGE_REPO:sha-$SHORT"
+
       if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
         echo "Merge request pipeline: image built, not pushed."
       else
