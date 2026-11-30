@@ -65,7 +65,7 @@ Pipeline logic lives in `scripts/` and is shared by both platforms. See
 
 ### Prerequisites
 - Python 3.10+
-- Node.js 18+
+- Node.js 26+ (current LTS)
 - GitHub CLI (`gh`) or GitLab CLI (`glab`) (optional)
 - Docker (optional)
 

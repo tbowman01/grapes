@@ -44,7 +44,7 @@ default:
       - scheduler_failure
 
 variables:
-  NODE_IMAGE: node:22-bookworm
+  NODE_IMAGE: node:26-trixie
   DOCKER_VERSION: "29"
   TRIVY_VERSION: "0.76.2"
   # Image published to the project's Container Registry (GHCR equivalent).

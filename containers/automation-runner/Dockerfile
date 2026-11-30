@@ -1,7 +1,7 @@
 # ============================================
 # Build Stage - Install dependencies
 # ============================================
-FROM node:22-bookworm AS build
+FROM node:26-trixie AS build
 
 WORKDIR /app
 
@@ -24,7 +24,7 @@ COPY eval/ ./eval/
 # ============================================
 # Runtime Stage - Distroless for security
 # ============================================
-FROM gcr.io/distroless/nodejs22-debian12:nonroot
+FROM gcr.io/distroless/nodejs26-debian13:nonroot
 
 WORKDIR /work
 

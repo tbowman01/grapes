@@ -10,7 +10,7 @@ Get GRAPES Hub up and running on your local machine.
 
 Before installing GRAPES, ensure you have:
 
-- **Node.js** 22.0 or higher
+- **Node.js** 26 (current LTS) or higher
 - **Python** 3.10 or higher
 - **Docker** 24.0 or higher
 - **Git** 2.0 or higher
@@ -125,8 +125,8 @@ newgrp docker
 Use nvm to manage Node versions:
 
 ```bash
-nvm install 22
-nvm use 22
+nvm install 26
+nvm use 26
 ```
 
 ### Port Conflicts
