@@ -110,7 +110,8 @@ jobs:
         with:
           syft-version: v1.57.2  # keep in sync with scripts/anchore-scan.sh
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
-          format: cyclonedx-json
+          # Syft 1.5x defaults to CycloneDX 1.7, which Trivy can't read yet; pin 1.6.
+          format: cyclonedx-json@1.6
           output-file: sbom.cyclonedx.json
 
       - name: Generate SBOM in SPDX format
@@ -144,6 +145,7 @@ jobs:
       # have a fix (adjust severity-cutoff / only-fixed to change the gate).
       - name: Scan SBOM with Grype
         id: grype
+        if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           sbom: sbom.cyclonedx.json

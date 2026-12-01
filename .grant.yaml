@@ -41,4 +41,17 @@ allow:
   - MPL-2.0
   - Artistic-2.0
 
-ignore-packages: []
+ignore-packages:
+  # package.json says "SEE LICENSE IN LICENSE" (not an SPDX ID). The LICENSE in
+  # github.com/modelcontextprotocol/servers covers it under Apache-2.0, or MIT
+  # for contributions not yet relicensed; both are allowed above.
+  # Reviewed 2026-12-01 for 2.3.0.
+  - "@modelcontextprotocol/server-filesystem"
+
+  # libvips, the image-processing library behind `sharp` (an optional Promptfoo
+  # dependency). LGPL-3.0-or-later. It ships unmodified as a separate,
+  # dynamically loaded shared library, which LGPL permits; its license and
+  # source (github.com/libvips/libvips) remain available. The glob covers the
+  # per-architecture builds of the same library (linux-x64, linux-arm64, ...).
+  # Accepted by the maintainer 2026-12-01.
+  - "@img/sharp-libvips-*"
