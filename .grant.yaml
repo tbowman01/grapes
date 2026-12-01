@@ -1,0 +1,57 @@
+# Grant license policy (https://oss.anchore.com/docs/guides/license/policies/)
+# Used by scripts/anchore-scan.sh in GitHub Actions and GitLab CI.
+#
+# Scope: the npm packages this project ships in the automation-runner image
+# (the bundled Promptfoo and the project's production dependencies). OS
+# packages from the distroless base image are licensed upstream and are not
+# checked here.
+#
+# Grant uses an allow-list: a package passes when its license matches one of
+# the patterns below (globs). Everything else, including GPL-3.0 and AGPL-3.0
+# (also denied by Dependency Review on PRs), is a violation and fails the check.
+#
+# To accept a specific package after review, add it to ignore-packages with a
+# comment explaining why.
+
+# Packages with no detected license are reported but not failed: a missing
+# "license" field in package.json is common and usually not a real problem.
+require-license: false
+# Allow license strings that aren't valid SPDX IDs (often custom notices).
+require-known-license: false
+
+allow:
+  # Permissive
+  - MIT*
+  - ISC
+  - BSD*
+  - 0BSD
+  - Apache*
+  - Zlib
+  - BlueOak-1.0.0
+  - Python-2.0
+  - PSF-2.0
+  - Unicode-*
+  # Public domain / attribution-only
+  - CC0*
+  - CC-BY-3.0
+  - CC-BY-4.0
+  - Unlicense
+  - WTFPL
+  # Weak, file-level copyleft (compatible with distributing unmodified packages)
+  - MPL-2.0
+  - Artistic-2.0
+
+ignore-packages:
+  # package.json says "SEE LICENSE IN LICENSE" (not an SPDX ID). The LICENSE in
+  # github.com/modelcontextprotocol/servers covers it under Apache-2.0, or MIT
+  # for contributions not yet relicensed; both are allowed above.
+  # Reviewed 2026-12-01 for 2.3.0.
+  - "@modelcontextprotocol/server-filesystem"
+
+  # libvips, the image-processing library behind `sharp` (an optional Promptfoo
+  # dependency). LGPL-3.0-or-later. It ships unmodified as a separate,
+  # dynamically loaded shared library, which LGPL permits; its license and
+  # source (github.com/libvips/libvips) remain available. The glob covers the
+  # per-architecture builds of the same library (linux-x64, linux-arm64, ...).
+  # Accepted by the maintainer 2026-12-01.
+  - "@img/sharp-libvips-*"

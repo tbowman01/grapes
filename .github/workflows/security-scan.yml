@@ -106,15 +106,18 @@ jobs:
         run: docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest || echo "Image not found"
 
       - name: Generate SBOM with Syft
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
+          syft-version: v1.57.2  # keep in sync with scripts/anchore-scan.sh
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
-          format: cyclonedx-json
+          # Syft 1.5x defaults to CycloneDX 1.7, which Trivy can't read yet; pin 1.6.
+          format: cyclonedx-json@1.6
           output-file: sbom.cyclonedx.json
 
       - name: Generate SBOM in SPDX format
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
+          syft-version: v1.57.2  # keep in sync with scripts/anchore-scan.sh
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
           format: spdx-json
           output-file: sbom.spdx.json
@@ -137,6 +140,44 @@ jobs:
           scan-ref: 'sbom.cyclonedx.json'
           format: 'table'
           severity: 'CRITICAL,HIGH'
+
+      # Grype (via the shared script, same as GitLab): full report of every
+      # match in the job log and anchore-results/grype-results.json; then a gate
+      # that fails on critical vulnerabilities with a fix. The gate's SARIF
+      # (fixable findings only) goes to the Security tab.
+      - name: Scan SBOM with Grype
+        if: always()
+        env:
+          ANCHORE_OUT: anchore-results
+        run: |
+          sh scripts/anchore-scan.sh install
+          sh scripts/anchore-scan.sh vulns sbom.cyclonedx.json
+
+      - name: Upload Grype results to GitHub Security
+        if: always() && hashFiles('anchore-results/grype-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: anchore-results/grype-results.sarif
+          category: grype
+
+      # Grant: license policy (.grant.yaml) for the npm packages we ship.
+      - name: Check licenses with Grant
+        if: always()
+        env:
+          ANCHORE_OUT: anchore-results
+          SCAN_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+        run: |
+          sh scripts/anchore-scan.sh install
+          sh scripts/anchore-scan.sh licenses "$SCAN_IMAGE"
+
+      - name: Upload Grype and Grant results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anchore-results
+          path: anchore-results/
+          if-no-files-found: ignore
+          retention-days: 90
 
   dependency-review:
     name: Dependency Review
@@ -181,6 +222,7 @@ jobs:
           echo "### Completed Scans" >> $GITHUB_STEP_SUMMARY
           echo "- ✅ Trivy vulnerability scanning" >> $GITHUB_STEP_SUMMARY
           echo "- ✅ SBOM generation (CycloneDX & SPDX)" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Grype vulnerability scan and Grant license check of the SBOM" >> $GITHUB_STEP_SUMMARY
           echo "- ✅ Secrets scanning" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "📊 View detailed results in workflow artifacts and GitHub Security tab" >> $GITHUB_STEP_SUMMARY

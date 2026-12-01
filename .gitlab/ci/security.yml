@@ -7,6 +7,7 @@
 #   dependency-review-action            Trivy fs (vulns + licenses) on MRs
 #   TruffleHog                          GitLab Secret Detection template
 #   (none)                              GitLab SAST template (Semgrep etc.)
+#   Grype + Grant on the Syft SBOM      same (scripts/anchore-scan.sh)
 #
 # Image scans run after build-image on pushes, and against :latest on the
 # weekly schedule (SCHEDULE=weekly-security). Merge requests do not push an
@@ -92,6 +93,31 @@ sbom:
     paths:
       - sbom.cyclonedx.json
       - sbom.spdx.json
+
+# Syft SBOM + Grype vulnerability scan + Grant license check, via the shared
+# scripts/anchore-scan.sh (as security-scan.yml on GitHub). Syft pulls the
+# image straight from the registry, so no Docker-in-Docker is needed.
+anchore-scan:
+  extends: .trivy          # same rules / needs / SCAN_IMAGE as the Trivy jobs
+  stage: security
+  image: alpine:3.24
+  variables:
+    SYFT_REGISTRY_AUTH_AUTHORITY: $CI_REGISTRY
+    SYFT_REGISTRY_AUTH_USERNAME: $CI_REGISTRY_USER
+    SYFT_REGISTRY_AUTH_PASSWORD: $CI_REGISTRY_PASSWORD
+    GRYPE_DB_CACHE_DIR: $CI_PROJECT_DIR/.grypecache
+    ANCHORE_OUT: anchore-results
+    NO_COLOR: "1"
+  cache:
+    key: grype-db
+    paths: [.grypecache/]
+  script:
+    - sh scripts/anchore-scan.sh all "registry:$SCAN_IMAGE"
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths:
+      - anchore-results/
 
 dependency-review:
   stage: security
