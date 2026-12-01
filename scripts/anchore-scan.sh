@@ -104,11 +104,17 @@ cmd_sbom() { # source
 
 cmd_vulns() { # sbom-file
   mkdir -p "$ANCHORE_OUT"
-  set -- "sbom:$1" -q -o table -o "json=$ANCHORE_OUT/grype-results.json" -o "sarif=$ANCHORE_OUT/grype-results.sarif"
+  # 1. Full report: every match, including OS packages with no fix. Never fails.
+  log "🛡  Grype: all matches (report only)"
+  "$ANCHORE_BIN/grype" "sbom:$1" -q -o table -o "json=$ANCHORE_OUT/grype-results.json"
+  # 2. Gate: actionable findings only (fixable, unless GRYPE_ONLY_FIXED=false).
+  #    Its SARIF is what goes to code scanning, so alerts are things you can fix.
+  set -- "sbom:$1" -q -o "sarif=$ANCHORE_OUT/grype-results.sarif"
   [ "$GRYPE_ONLY_FIXED" = true ] && set -- "$@" --only-fixed
   [ "$GRYPE_FAIL_ON" != none ] && set -- "$@" --fail-on "$GRYPE_FAIL_ON"
-  log "🛡  Grype (fail-on: $GRYPE_FAIL_ON, only-fixed: $GRYPE_ONLY_FIXED)"
-  "$ANCHORE_BIN/grype" "$@"
+  log "🛡  Grype gate (fail-on: $GRYPE_FAIL_ON, only-fixed: $GRYPE_ONLY_FIXED)"
+  "$ANCHORE_BIN/grype" "$@" || { log "❌ Grype: $GRYPE_FAIL_ON-or-higher vulnerabilities with a fix (see grype-results.sarif)"; return 1; }
+  log "✔ Grype gate passed"
 }
 
 cmd_licenses() { # source

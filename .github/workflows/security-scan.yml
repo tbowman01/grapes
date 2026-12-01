@@ -141,25 +141,23 @@ jobs:
           format: 'table'
           severity: 'CRITICAL,HIGH'
 
-      # Grype: vulnerabilities in the Syft SBOM. Fails on critical issues that
-      # have a fix (adjust severity-cutoff / only-fixed to change the gate).
+      # Grype (via the shared script, same as GitLab): full report of every
+      # match in the job log and anchore-results/grype-results.json; then a gate
+      # that fails on critical vulnerabilities with a fix. The gate's SARIF
+      # (fixable findings only) goes to the Security tab.
       - name: Scan SBOM with Grype
-        id: grype
         if: always()
-        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: sbom.cyclonedx.json
-          grype-version: v0.122.1  # keep in sync with scripts/anchore-scan.sh
-          fail-build: true
-          severity-cutoff: critical
-          only-fixed: true
-          output-format: sarif
+        env:
+          ANCHORE_OUT: anchore-results
+        run: |
+          sh scripts/anchore-scan.sh install
+          sh scripts/anchore-scan.sh vulns sbom.cyclonedx.json
 
       - name: Upload Grype results to GitHub Security
-        if: always() && steps.grype.outputs.sarif != ''
+        if: always() && hashFiles('anchore-results/grype-results.sarif') != ''
         uses: github/codeql-action/upload-sarif@v3
         with:
-          sarif_file: ${{ steps.grype.outputs.sarif }}
+          sarif_file: anchore-results/grype-results.sarif
           category: grype
 
       # Grant: license policy (.grant.yaml) for the npm packages we ship.
@@ -177,9 +175,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: anchore-results
-          path: |
-            ${{ steps.grype.outputs.sarif }}
-            anchore-results/
+          path: anchore-results/
           if-no-files-found: ignore
           retention-days: 90
 
