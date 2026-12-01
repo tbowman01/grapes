@@ -1,0 +1,79 @@
+name: Tests
+
+# Runs the project's unit tests with the dependencies from requirements.txt
+# (Python) and the Node test that ships with the docs tooling. Mirrors the
+# GitLab `tests` job in .gitlab/ci/validate.yml.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    paths:
+      - 'requirements.txt'
+      - 'src/**'
+      - 'tests/**'
+      - 'docs/repo-info*.cjs'
+      - 'scripts/**'
+      - '.github/workflows/tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest supported (README: Python 3.10+) and current.
+        python-version: ['3.10', '3.14']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip list
+
+      - name: Import the project and its runtime dependencies
+        run: python -c "import yaml, dotenv, requests; import src.main, src.evaluation.evaluator; print('imports ok')"
+
+      - name: Run pytest
+        run: python -m pytest -v --cov=src --cov-report=term
+
+  node:
+    name: Node tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+
+      - name: repo-info unit tests
+        run: node docs/repo-info.test.cjs
+
+      - name: Script syntax checks
+        run: |
+          for f in scripts/*.mjs scripts/lib/*.mjs containers/automation-runner/entrypoint.mjs; do node --check "$f"; done
+          # Syntax-check each shell script with the shell its shebang names.
+          for f in scripts/*.sh scripts/lib/*.sh; do
+            case "$(head -1 "$f")" in *bash*) bash -n "$f" ;; *) sh -n "$f" ;; esac
+          done
+          node scripts/sync-labels.mjs --dry-run > /dev/null
+          echo "scripts ok"

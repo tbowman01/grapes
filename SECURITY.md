@@ -57,7 +57,7 @@ Please allow time for a fix to land on `main` before you disclose publicly.
 - Secret scanning with push protection, and TruffleHog in CI
 - Trivy image and SBOM scanning, and Dependency Review on pull requests
 - Syft SBOMs, Grype vulnerability scanning and a Grant license policy (`.grant.yaml`), on GitHub and GitLab
-- Third-party actions in security-sensitive workflows are pinned to commit SHAs
+- Every GitHub Action is pinned to a commit SHA (Dependabot keeps the pins current)
 - Dependabot version updates for Actions, npm, pip and Docker
 
 See [Security Scanning](docs/docs/cicd/security.md) for details.

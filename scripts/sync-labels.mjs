@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * Sync the repository labels defined in .github/labels.yml to a GitLab project.
- * (GitHub is synced by the EndBug/label-sync action in housekeeping.yml.)
+ * Sync the repository labels defined in .github/labels.yml to GitLab or GitHub.
+ * Used by the GitLab `label-sync` job and the GitHub housekeeping workflow.
  *
  * Usage: node scripts/sync-labels.mjs [labels-file] [--dry-run]
  *
- * Environment:
- *   GITLAB_API_TOKEN   Token with `api` scope (Maintainer role to manage labels).
- *   CI_API_V4_URL, CI_PROJECT_ID   provided by GitLab CI (or set manually).
+ * Environment (GitLab is used when its variables are set, otherwise GitHub):
+ *   GitLab: GITLAB_API_TOKEN (`api` scope, Maintainer role), plus CI_API_V4_URL
+ *           and CI_PROJECT_ID (provided by GitLab CI, or set manually).
+ *   GitHub: GITHUB_TOKEN (issues: write) and GITHUB_REPOSITORY (owner/repo);
+ *           GITHUB_API_URL is honoured for GitHub Enterprise. All are provided
+ *           in GitHub Actions except GITHUB_TOKEN, which the step passes in.
  *
  * Labels are created or updated; labels not in the file are left alone
  * (equivalent to delete-other-labels: false).
@@ -52,36 +55,64 @@ if (dryRun) {
   process.exit(0);
 }
 
-const { GITLAB_API_TOKEN, CI_API_V4_URL, CI_PROJECT_ID } = process.env;
-if (!GITLAB_API_TOKEN || !CI_API_V4_URL || !CI_PROJECT_ID) {
-  console.error('GITLAB_API_TOKEN, CI_API_V4_URL and CI_PROJECT_ID are required.');
+const env = process.env;
+
+// Platform adapters: create a label, or update it in place if it exists.
+function gitlab() {
+  const base = `${env.CI_API_V4_URL}/projects/${encodeURIComponent(env.CI_PROJECT_ID)}/labels`;
+  const headers = { 'PRIVATE-TOKEN': env.GITLAB_API_TOKEN, 'Content-Type': 'application/json' };
+  return {
+    name: 'GitLab',
+    headers,
+    create: (l) => ['POST', base, { name: l.name, color: `#${l.color}`, description: l.description }, 201, 409],
+    update: (l) => ['PUT', `${base}/${encodeURIComponent(l.name)}`, { new_name: l.name, color: `#${l.color}`, description: l.description }, 200],
+  };
+}
+
+function github() {
+  const base = `${env.GITHUB_API_URL || 'https://api.github.com'}/repos/${env.GITHUB_REPOSITORY}/labels`;
+  const headers = {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'Content-Type': 'application/json',
+  };
+  return {
+    name: 'GitHub',
+    headers,
+    // GitHub answers 422 "already_exists" for an existing label.
+    create: (l) => ['POST', base, { name: l.name, color: l.color, description: l.description }, 201, 422],
+    update: (l) => ['PATCH', `${base}/${encodeURIComponent(l.name)}`, { new_name: l.name, color: l.color, description: l.description }, 200],
+  };
+}
+
+let api;
+if (env.GITLAB_API_TOKEN && env.CI_API_V4_URL && env.CI_PROJECT_ID) api = gitlab();
+else if (env.GITHUB_TOKEN && env.GITHUB_REPOSITORY) api = github();
+else {
+  console.error('Set GITLAB_API_TOKEN + CI_API_V4_URL + CI_PROJECT_ID (GitLab) or GITHUB_TOKEN + GITHUB_REPOSITORY (GitHub).');
   process.exit(1);
 }
 
-const base = `${CI_API_V4_URL}/projects/${encodeURIComponent(CI_PROJECT_ID)}/labels`;
-const headers = { 'PRIVATE-TOKEN': GITLAB_API_TOKEN, 'Content-Type': 'application/json' };
-
 async function call(method, url, payload) {
-  const res = await fetch(url, { method, headers, body: payload ? JSON.stringify(payload) : undefined });
+  const res = await fetch(url, { method, headers: api.headers, body: payload ? JSON.stringify(payload) : undefined });
   return { status: res.status, text: await res.text() };
 }
 
 let created = 0;
 let updated = 0;
 let failed = 0;
-for (const l of labels) {
-  const payload = { name: l.name, color: `#${l.color.replace(/^#/, '')}`, description: l.description };
-  let r = await call('POST', base, payload);
-  if (r.status === 201) {
+for (const raw of labels) {
+  const l = { ...raw, color: raw.color.replace(/^#/, '') };
+  const [cm, cu, cp, cOk, cExists] = api.create(l);
+  let r = await call(cm, cu, cp);
+  if (r.status === cOk) {
     created++;
-  } else if (r.status === 409) {
+  } else if (r.status === cExists) {
     // Already exists: update colour/description in place.
-    r = await call('PUT', `${base}/${encodeURIComponent(l.name)}`, {
-      new_name: l.name,
-      color: payload.color,
-      description: payload.description,
-    });
-    if (r.status === 200) updated++;
+    const [um, uu, up, uOk] = api.update(l);
+    r = await call(um, uu, up);
+    if (r.status === uOk) updated++;
     else {
       failed++;
       console.error(`update failed for "${l.name}": ${r.status} ${r.text}`);
@@ -91,5 +122,5 @@ for (const l of labels) {
     console.error(`create failed for "${l.name}": ${r.status} ${r.text}`);
   }
 }
-console.log(`Labels: ${created} created, ${updated} updated, ${failed} failed.`);
+console.log(`${api.name} labels: ${created} created, ${updated} updated, ${failed} failed.`);
 process.exit(failed ? 1 : 0);

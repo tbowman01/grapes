@@ -25,3 +25,42 @@ check-templates:
         - .gitlab/issue_templates/**/*
         - .gitlab/merge_request_templates/**/*
         - scripts/sync-templates.mjs
+
+# Unit tests. Mirrors .github/workflows/tests.yml.
+python-tests:
+  stage: validate
+  image: python:${PYTHON_VERSION}-slim
+  parallel:
+    matrix:
+      # Oldest supported (README: Python 3.10+) and current.
+      - PYTHON_VERSION: ["3.10", "3.14"]
+  variables:
+    PIP_CACHE_DIR: $CI_PROJECT_DIR/.pip-cache
+  cache:
+    key: pip-$PYTHON_VERSION
+    paths: [.pip-cache/]
+  script:
+    - python -m pip install --upgrade pip
+    - python -m pip install -r requirements.txt
+    - python -c "import yaml, dotenv, requests; import src.main, src.evaluation.evaluator; print('imports ok')"
+    - python -m pytest -v --cov=src --cov-report=term
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+node-tests:
+  stage: validate
+  image: $NODE_IMAGE
+  script:
+    - node docs/repo-info.test.cjs
+    - for f in scripts/*.mjs scripts/lib/*.mjs containers/automation-runner/entrypoint.mjs; do node --check "$f"; done
+    - |
+      for f in scripts/*.sh scripts/lib/*.sh; do
+        case "$(head -1 "$f")" in *bash*) bash -n "$f" ;; *) sh -n "$f" ;; esac
+      done
+    - node scripts/sync-labels.mjs --dry-run > /dev/null
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success

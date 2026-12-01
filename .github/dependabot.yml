@@ -16,6 +16,12 @@ updates:
     open-pull-requests-limit: 5
 
   # Node.js dependencies (root)
+    # One PR for all action updates (they're SHA-pinned; Dependabot updates the
+    # SHA and the version comment together).
+    groups:
+      github-actions:
+        patterns: ["*"]
+
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -78,3 +84,7 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     open-pull-requests-limit: 3
+    # Build and runtime base images must move together (see #6): group them.
+    groups:
+      base-images:
+        patterns: ["*"]

@@ -109,6 +109,23 @@
   color: '0366d6'
   description: 'Dependency updates'
 
+# Ecosystem labels applied by Dependabot (.github/dependabot.yml)
+- name: 'github-actions'
+  color: '2088ff'
+  description: 'GitHub Actions dependency updates'
+
+- name: 'npm'
+  color: 'cb3837'
+  description: 'npm dependency updates'
+
+- name: 'python'
+  color: '3572a5'
+  description: 'Python dependency updates'
+
+- name: 'docker'
+  color: '0db7ed'
+  description: 'Docker base image updates'
+
 # Roadmap labels
 - name: 'roadmap: Y1Q1'
   color: 'd4c5f9'

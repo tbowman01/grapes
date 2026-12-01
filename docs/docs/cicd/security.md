@@ -86,7 +86,7 @@ If a secret is found: revoke or rotate it first, then remove it from the code. R
 
 ## Action pinning
 
-Third-party actions in the security workflows are pinned to a full commit SHA, with the version in a comment:
+Every action in `.github/workflows/` is pinned to a full commit SHA, with the version in a comment:
 
 ```yaml
 uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
