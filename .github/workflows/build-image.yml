@@ -95,9 +95,15 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          # The image this run just pushed (e.g. :1.1.0 on a tag, :main on main),
+          # not :latest.
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
           format: cyclonedx-json
           output-file: sbom.json
+          # release.yml owns release assets (it attaches sbom-<version>.json).
+          # On tag pushes sbom-action would otherwise try to upload to the
+          # release, which needs contents: write and fails.
+          upload-release-assets: false
 
       - name: Upload SBOM artifact
         if: github.event_name != 'pull_request'
@@ -111,7 +117,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
