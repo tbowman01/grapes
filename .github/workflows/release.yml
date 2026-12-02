@@ -68,11 +68,6 @@ jobs:
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "tag=v$VERSION" >> $GITHUB_OUTPUT
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '26'
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -83,28 +78,45 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=semver,pattern={{version}},value=${{ steps.version.outputs.version }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.version }}
-            type=semver,pattern={{major}},value=${{ steps.version.outputs.version }}
-            type=raw,value=latest
+      # Promote, don't rebuild: build-image.yml has already built, smoke-tested,
+      # scanned and pushed this commit as main-<sha>. Re-tag that exact image,
+      # so the release is byte-for-byte what main tested. Waits for main's build
+      # if the tag was pushed right after the merge.
+      - name: Promote the tested main image to the release tags
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ github.sha }}
+          WAIT_MINUTES: '30'
+        run: |
+          set -euo pipefail
+          repo="$REGISTRY/$IMAGE_NAME"
+          src="$repo:main-${SHA:0:7}"
+          echo "Source image: $src"
+          deadline=$(( $(date +%s) + WAIT_MINUTES * 60 ))
+          until docker buildx imagetools inspect "$src" >/dev/null 2>&1; do
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::No image $src after ${WAIT_MINUTES} min. Releases promote the image main built for the tagged commit: tag a commit on main, and make sure 'Build and Publish Container Image' succeeded for it."
+              exit 1
+            fi
+            echo "Waiting for main's build to publish $src ..."
+            sleep 30
+          done
 
-      - name: Build and push Docker image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: containers/automation-runner/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          platforms: linux/amd64
+          major="${VERSION%%.*}"; minor="${VERSION#*.}"; minor="${minor%%.*}"
+          docker buildx imagetools create \
+            -t "$repo:$VERSION" -t "$repo:$major.$minor" -t "$repo:$major" -t "$repo:latest" \
+            "$src"
+
+          digest=$(docker buildx imagetools inspect "$repo:$VERSION" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          src_digest=$(docker buildx imagetools inspect "$src" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          [ "$digest" = "$src_digest" ] || { echo "::error::$repo:$VERSION ($digest) != $src ($src_digest)"; exit 1; }
+          {
+            echo "## 📦 Promoted image"
+            echo ""
+            echo "- **Source:** \`$src\`"
+            echo "- **Tags:** \`$VERSION\`, \`$major.$minor\`, \`$major\`, \`latest\`"
+            echo "- **Digest:** \`$digest\` (same as the tested main image)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Generate SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
@@ -112,6 +124,8 @@ jobs:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}
           format: cyclonedx-json
           output-file: sbom-${{ steps.version.outputs.version }}.json
+          # create-release attaches it as a release asset; don't upload twice.
+          upload-release-assets: false
 
       - name: Create release archive
         run: |
