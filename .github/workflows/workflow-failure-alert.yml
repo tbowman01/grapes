@@ -14,6 +14,9 @@ on:
 permissions:
   actions: read
   issues: write
+  # Commenting on a pull request, and finding the PR for a commit.
+  pull-requests: write
+  contents: read
 
 jobs:
   alert:
@@ -109,12 +112,19 @@ jobs:
             const workflowName = process.env.WORKFLOW_NAME;
             const runUrl = process.env.RUN_URL;
 
-            // Get PR number from workflow run
-            const pulls = await github.rest.repos.listPullRequestsAssociatedWithCommit({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              commit_sha: process.env.COMMIT
-            });
+            // Get PR number from workflow run. Never let commenting fail the
+            // alert itself (e.g. a PR from a fork, where the token is read-only).
+            let pulls;
+            try {
+              pulls = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                commit_sha: process.env.COMMIT
+              });
+            } catch (err) {
+              core.warning(`Could not look up the PR for ${process.env.COMMIT}: ${err.message}`);
+              return;
+            }
 
             if (pulls.data.length > 0) {
               const prNumber = pulls.data[0].number;
@@ -128,12 +138,16 @@ jobs:
               Please review the logs and fix any issues before merging.
               `;
 
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                body: comment
-              });
+              try {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: prNumber,
+                  body: comment
+                });
+              } catch (err) {
+                core.warning(`Could not comment on PR #${prNumber}: ${err.message}`);
+              }
             }
 
       - name: Generate summary

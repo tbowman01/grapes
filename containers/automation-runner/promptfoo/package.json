@@ -1,0 +1,12 @@
+{
+  "name": "automation-runner-promptfoo",
+  "private": true,
+  "description": "Promptfoo CLI bundled into the automation-runner image (installed into /opt/promptfoo by the Dockerfile).",
+  "dependencies": {
+    "promptfoo": "0.126.0"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0",
+    "ws": "^8.23.0"
+  }
+}
