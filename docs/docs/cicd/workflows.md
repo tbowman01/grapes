@@ -12,7 +12,7 @@ Shared logic lives in `scripts/`, not in the CI YAML, so both platforms behave t
 
 | Workflow | File | Runs on |
 |----------|------|---------|
-| Build and Publish Container Image | `build-image.yml` | Push to `main`, `v*.*.*` tags, PRs to `main` that touch `containers/**`, `package.json` or the workflow, manual |
+| Build and Publish Container Image | `build-image.yml` | Push to `main`, PRs to `main` that touch `containers/**`, `package.json` or the workflow, manual |
 | Tests | `tests.yml` | Push to `main`, PRs that touch `requirements.txt`, `src/`, `tests/`, `scripts/` or the workflow, manual. Python 3.11 and 3.14 unit tests, plus Node unit tests and script syntax checks; GitLab runs the same in `python-tests` / `node-tests` |
 | AI Model Evaluation | `evaluate.yml` | PRs that touch `eval/**` or the workflow, nightly at 02:00 UTC, manual |
 | Security Scanning | `security-scan.yml` | Push to `main` and PRs that touch `containers/**`, `requirements.txt` or `package.json`, weekly Monday 06:00 UTC, manual |
@@ -31,7 +31,7 @@ Builds the `automation-runner` image from `containers/automation-runner/Dockerfi
 - **Every run** first builds the image locally and runs `scripts/smoke-test-image.sh`. The script checks that the container starts, reports its Node and Promptfoo versions, and completes an offline evaluation as both the default user and a host UID. A failing image is never pushed. GitLab's `build-image` job runs the same script.
 - **Pull requests** build and smoke-test the image but don't push it.
 - **Pushes to `main`** push the image tagged `main`, `main-<short-sha>` and `latest`, then generate an SBOM and run a Trivy scan (see [Security](security)).
-- **Version tags** push semver tags (`1.2.3`, `1.2`, `1`).
+- **Version tags** don't rebuild: `release.yml` promotes the `main-<sha>` image for the tagged commit (see [Release](#release)).
 
 Other workflows, including the evaluation, pull `:latest`, so a repository needs one successful build on `main` before they can run.
 
@@ -68,7 +68,7 @@ Runs `node scripts/adr-index.mjs` to regenerate the [ADR index](../adr) and `.ad
 Triggered by pushing a `v*.*.*` tag, or run manually with a version:
 
 1. `validate` checks the version format.
-2. `build` builds and pushes the versioned image, generates an SBOM and packages a release archive.
+2. `build` **promotes** the image `main` already built and tested for the tagged commit: it re-tags `main-<short-sha>` as `1.2.3`, `1.2`, `1` and `latest`, so the released image is identical to the tested one (same digest). If `main`'s build is still running it waits for up to 30 minutes, and it fails if the commit has no `main` image (for example, a tag on a commit that isn't on `main`). It then generates an SBOM and packages a release archive.
 3. `create-release` generates a changelog and creates the GitHub release with the artifacts attached.
 
 ## Housekeeping

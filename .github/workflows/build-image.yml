@@ -4,8 +4,8 @@ on:
   push:
     branches:
       - main
-    tags:
-      - 'v*.*.*'
+    # No tag trigger: release.yml promotes the image main already built and
+    # tested for the tagged commit, instead of building a second, different one.
   pull_request:
     branches:
       - main
