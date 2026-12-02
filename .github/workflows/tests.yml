@@ -8,14 +8,9 @@ on:
   push:
     branches:
       - main
+  # Every pull request: these jobs are required status checks on main, so
+  # they must always report (a path filter would leave PRs waiting).
   pull_request:
-    paths:
-      - 'requirements.txt'
-      - 'src/**'
-      - 'tests/**'
-      - 'docs/repo-info*.cjs'
-      - 'scripts/**'
-      - '.github/workflows/tests.yml'
   workflow_dispatch:
 
 permissions:
