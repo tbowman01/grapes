@@ -87,6 +87,11 @@ updates:
     open-pull-requests-limit: 5
 
   # Docker
+    # One PR for all Python dev-dependency updates (they share requirements.txt).
+    groups:
+      python:
+        patterns: ["*"]
+
   - package-ecosystem: "docker"
     directory: "/containers/automation-runner"
     schedule:
