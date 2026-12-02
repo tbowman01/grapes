@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
+First tagged release since 1.0.0: GitHub + GitLab support, a working
+distroless runner image, Anchore supply-chain checks, a live docs site, and
+current dependencies across the board.
+
+### Upgrade notes
+- **Python 3.11+** is now required (3.10 reached end of life in October 2026;
+  flake8 7.5 needs 3.11).
+- **Node.js 26** (current LTS) replaces Node 22 in the image, CI and `engines`.
+- The runner image no longer has a shell: run it as
+  `docker run <image> promptfoo eval -c promptfoo.yaml` (or `node ...`).
+  `npx promptfoo ...` invocations still work through a compatibility shim.
+
+### Added - Supply chain and security
+- Grype vulnerability scanning and Grant license policy (`.grant.yaml`) on the
+  Syft SBOM, on GitHub and GitLab, via `scripts/anchore-scan.sh` (pinned,
+  SHA-256-verified tools). Grype fails on critical vulnerabilities with a fix;
+  Grant fails on licenses outside the allow-list
+- GitLab SAST template alongside Secret Detection
+- `SECURITY.md` security policy with private vulnerability reporting
+- Every GitHub Action pinned to a commit SHA; Dependabot groups Actions, pip and
+  Docker base-image updates and now also tracks the bundled Promptfoo
+
+### Added - Platform and CI
+- GitHub to GitLab mirror (`mirror-to-gitlab.yml`): pushes `main` and tags, never
+  force-pushes
+- Container smoke test (`scripts/smoke-test-image.sh`) before every image push on
+  both platforms: starts the image and runs an offline evaluation
+- `tests.yml` and GitLab `python-tests` / `node-tests`: Python 3.11 + 3.14 and
+  Node unit tests on every pull request
+- Docs build on pull requests (deploy only from `main`); GitHub Pages enabled
+
 ### Added - GitLab support
 - GitLab CI/CD pipeline (`.gitlab-ci.yml`, `.gitlab/ci/*.yml`) mirroring the GitHub
   workflows: image build to the GitLab Container Registry, evaluation, Trivy
@@ -27,6 +60,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Platform guide (`docs/docs/platforms.md`) and ADR 0003
 
 ### Changed
+- Node.js 22 -> 26 LTS; image now `node:26-trixie` / `distroless/nodejs26-debian13`
+- Minimum Python 3.10 -> 3.11; dev dependencies updated (pytest 9, flake8 7.5,
+  black 26, mypy 2, pytest-asyncio 1.5); unused `pylint` removed (GPL-2.0-or-later)
+- All GitHub Actions moved to their Node 24 releases (CodeQL upload-sarif v4)
+- Label sync on GitHub uses `scripts/sync-labels.mjs` (shared with GitLab)
+  instead of `EndBug/label-sync`; Dependabot's ecosystem labels added
+- Roadmap refreshed for 2027 (`docs/vision/roadmap.md`)
 - Project name expansion is now "Git Remote AI Powered Evaluation Solution"
 - `CODEOWNERS` moved to the repository root so GitHub and GitLab both read it
 - `scripts/wiki-sync.sh` works on GitHub and GitLab wikis, pushes the wiki's actual
@@ -35,6 +75,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pre-commit validates GitHub workflows, GitLab CI and Renovate config
 
 ### Fixed
+- The runner image could not start (bash entrypoint on a shell-less distroless
+  base) and did not contain Promptfoo; replaced by `entrypoint.mjs` with a
+  pinned, bundled Promptfoo
+- Critical `cross-spawn` (CVE-2026-137199) and high `ws` vulnerabilities in the
+  image's Promptfoo dependencies, via npm `overrides`
+- Docs site never built (missing sidebar pages, invalid MDX, out-of-site ADR
+  links); five documentation pages added
+- CI: unresolvable Trivy action pin, invalid image tags on PRs, missing SARIF
+  upload permission, SBOM scan input, CycloneDX 1.7 vs Trivy, failure alert
+  crashing on PR comments, ADR index showing every status as "Unknown"
 - GitHub workflows: stop interpolating `workflow_dispatch` input (`release.yml`) and
   `workflow_run` fields such as branch names (`workflow-failure-alert.yml`) directly
   into shell/JS; pin `trufflesecurity/trufflehog` to v3.100.1 instead of `@main`
