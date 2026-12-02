@@ -47,6 +47,8 @@ sast:
   needs:
     - job: build-image
       optional: true
+    - job: promote-image
+      optional: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE == "weekly-security"
       variables:

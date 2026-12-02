@@ -69,6 +69,8 @@ Triggered by pushing a `v*.*.*` tag, or run manually with a version:
 
 1. `validate` checks the version format.
 2. `build` **promotes** the image `main` already built and tested for the tagged commit: it re-tags `main-<short-sha>` as `1.2.3`, `1.2`, `1` and `latest`, so the released image is identical to the tested one (same digest). If `main`'s build is still running it waits for up to 30 minutes, and it fails if the commit has no `main` image (for example, a tag on a commit that isn't on `main`). It then generates an SBOM and packages a release archive.
+
+   GitLab does the same: tag pipelines run `promote-image` (`.gitlab/ci/build.yml`), which re-tags the default branch's `sha-<short-sha>` image instead of rebuilding.
 3. `create-release` generates a changelog and creates the GitHub release with the artifacts attached.
 
 ## Housekeeping
