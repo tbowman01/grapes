@@ -1,8 +1,8 @@
 # Releases. Mirrors .github/workflows/release.yml.
 #
 # Trigger: push a tag like v1.2.3 (git tag v1.2.3 && git push origin v1.2.3,
-# or create it in Code > Tags). The image for the tag is published by
-# `build-image` in build.yml.
+# or create it in Code > Tags). The image for the tag is the one the default
+# branch already built for that commit, promoted by `promote-image` in build.yml.
 #
 # Artifacts are uploaded to the project's Generic Package Registry, then
 # attached to a GitLab Release.
@@ -16,7 +16,7 @@ release-package:
     GIT_DEPTH: "0"
     GIT_STRATEGY: clone
   needs:
-    - job: build-image
+    - job: promote-image
       optional: true
   script:
     - |

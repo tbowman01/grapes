@@ -70,8 +70,44 @@ build-image:
         - package.json
         - .gitlab-ci.yml
         - .gitlab/ci/build.yml
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-      interruptible: false
+    # No tag rule: tag pipelines run promote-image instead of rebuilding.
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       interruptible: false
     - if: $CI_PIPELINE_SOURCE == "web"
+
+# Tag pipelines: promote the image the default-branch pipeline already built,
+# smoke-tested and scanned for this commit (sha-<short-sha>) instead of
+# building a second, different one. Mirrors the promote step in
+# .github/workflows/release.yml.
+promote-image:
+  extends: .docker
+  stage: build
+  interruptible: false
+  variables:
+    WAIT_MINUTES: "30"
+  script:
+    - |
+      set -eu
+      VERSION="${CI_COMMIT_TAG#v}"
+      SRC="$IMAGE_REPO:sha-$CI_COMMIT_SHORT_SHA"
+      echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+      echo "Source image: $SRC"
+      deadline=$(( $(date +%s) + WAIT_MINUTES * 60 ))
+      until docker buildx imagetools inspect "$SRC" >/dev/null 2>&1; do
+        if [ "$(date +%s)" -ge "$deadline" ]; then
+          echo "No image $SRC after ${WAIT_MINUTES} min. Releases promote the image the default-branch pipeline built for the tagged commit: tag a commit on $CI_DEFAULT_BRANCH and make sure its build-image job succeeded."
+          exit 1
+        fi
+        echo "Waiting for the $CI_DEFAULT_BRANCH pipeline to publish $SRC ..."
+        sleep 30
+      done
+      MAJOR="${VERSION%%.*}"; MINOR="${VERSION#*.}"; MINOR="${MINOR%%.*}"
+      docker buildx imagetools create \
+        -t "$IMAGE_REPO:$VERSION" -t "$IMAGE_REPO:$MAJOR.$MINOR" -t "$IMAGE_REPO:$MAJOR" -t "$IMAGE_REPO:latest" \
+        "$SRC"
+      DIGEST=$(docker buildx imagetools inspect "$IMAGE_REPO:$VERSION" --format '{{json .Manifest.Digest}}' | tr -d '"')
+      SRC_DIGEST=$(docker buildx imagetools inspect "$SRC" --format '{{json .Manifest.Digest}}' | tr -d '"')
+      [ "$DIGEST" = "$SRC_DIGEST" ] || { echo "$IMAGE_REPO:$VERSION ($DIGEST) != $SRC ($SRC_DIGEST)"; exit 1; }
+      echo "Promoted $SRC ($DIGEST) to $VERSION, $MAJOR.$MINOR, $MAJOR, latest"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
