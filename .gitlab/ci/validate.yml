@@ -32,8 +32,8 @@ python-tests:
   image: python:${PYTHON_VERSION}-slim
   parallel:
     matrix:
-      # Oldest supported (README: Python 3.10+) and current.
-      - PYTHON_VERSION: ["3.10", "3.14"]
+      # Oldest supported (README: Python 3.11+) and current.
+      - PYTHON_VERSION: ["3.11", "3.14"]
   variables:
     PIP_CACHE_DIR: $CI_PROJECT_DIR/.pip-cache
   cache:

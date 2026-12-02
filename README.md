@@ -66,7 +66,7 @@ This project's home is [GitHub](https://github.com/tbowman01/grapes), where issu
 ## 🛠️ Getting Started
 
 ### Prerequisites
-- Python 3.10+
+- Python 3.11+
 - Node.js 26+ (current LTS)
 - GitHub CLI (`gh`) or GitLab CLI (`glab`) (optional)
 - Docker (optional)

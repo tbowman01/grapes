@@ -1,5 +1,5 @@
 # GRAPES Hub Python Dependencies
-# Python 3.10+
+# Python 3.11+ (3.10 reached end of life in October 2026; flake8 7.5 requires 3.11)
 
 # Testing
 pytest>=9.2.0

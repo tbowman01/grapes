@@ -28,8 +28,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Oldest supported (README: Python 3.10+) and current.
-        python-version: ['3.10', '3.14']
+        # Oldest supported (README: Python 3.11+) and current.
+        python-version: ['3.11', '3.14']
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
