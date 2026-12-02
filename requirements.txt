@@ -14,5 +14,5 @@ mypy>=1.5.0
 
 # Utilities
 pyyaml>=6.0.4
-requests>=2.31.0
+requests>=2.34.2
 python-dotenv>=1.2.4
