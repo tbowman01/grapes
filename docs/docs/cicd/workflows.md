@@ -13,6 +13,7 @@ Shared logic lives in `scripts/`, not in the CI YAML, so both platforms behave t
 | Workflow | File | Runs on |
 |----------|------|---------|
 | Build and Publish Container Image | `build-image.yml` | Push to `main`, `v*.*.*` tags, PRs to `main` that touch `containers/**`, `package.json` or the workflow, manual |
+| Tests | `tests.yml` | Push to `main`, PRs that touch `requirements.txt`, `src/`, `tests/`, `scripts/` or the workflow, manual. Python 3.11 and 3.14 unit tests, plus Node unit tests and script syntax checks; GitLab runs the same in `python-tests` / `node-tests` |
 | AI Model Evaluation | `evaluate.yml` | PRs that touch `eval/**` or the workflow, nightly at 02:00 UTC, manual |
 | Security Scanning | `security-scan.yml` | Push to `main` and PRs that touch `containers/**`, `requirements.txt` or `package.json`, weekly Monday 06:00 UTC, manual |
 | Deploy Documentation | `docs-deploy.yml` | Push to `main` that touches `docs/**` or the workflow (build and deploy); PRs that touch them (build only); manual |

@@ -95,3 +95,4 @@ failure-report.md
 .anchore/
 anchore-results/
 .grypecache/
+.pip-cache/

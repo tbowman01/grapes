@@ -1,18 +1,18 @@
 # GRAPES Hub Python Dependencies
-# Python 3.10+
+# Python 3.11+ (3.10 reached end of life in October 2026; flake8 7.5 requires 3.11)
 
 # Testing
-pytest>=7.4.0
-pytest-cov>=4.1.0
+pytest>=9.2.0
+pytest-cov>=7.1.0
 pytest-asyncio>=0.21.0
 
 # Code Quality
 black>=23.7.0
-flake8>=6.1.0
+flake8>=7.5.0
 pylint>=2.17.0
 mypy>=1.5.0
 
 # Utilities
-pyyaml>=6.0
+pyyaml>=6.0.4
 requests>=2.31.0
-python-dotenv>=1.0.0
+python-dotenv>=1.2.4

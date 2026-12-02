@@ -26,7 +26,7 @@ adapter that calls it. See ADR 0003 in the [ADR index](adr.md) for the reasoning
 | Releases | `release.yml` | `.gitlab/ci/release.yml` (Release + Generic Package Registry) |
 | ADR index | `adr-index.yml` | `adr-index` job |
 | Stale issues / PRs | `actions/stale` | `gitlab-triage` + `.triage-policies.yml` |
-| Label sync | `EndBug/label-sync` | `scripts/sync-labels.mjs` |
+| Label sync | `scripts/sync-labels.mjs` (housekeeping) | `scripts/sync-labels.mjs` |
 | Auto-label PRs/MRs | `onboarding.yml` | `scripts/gitlab-auto-label.mjs` |
 | First-time contributor welcome | `onboarding.yml` | `scripts/gitlab-welcome.mjs` |
 | Pipeline failure alerts | `workflow-failure-alert.yml` | `pipeline-failure-alert` job (`.post` stage) |

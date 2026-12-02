@@ -3,10 +3,6 @@
 # ============================================
 FROM node:26-trixie AS build
 
-# Promptfoo version bundled in the image (the runtime has no npm/npx, so it
-# can't be fetched at run time). Override with --build-arg PROMPTFOO_VERSION=...
-ARG PROMPTFOO_VERSION=0.126.0
-
 WORKDIR /app
 
 # Install system dependencies for native modules (e.g. Promptfoo's SQLite driver)
@@ -24,10 +20,15 @@ COPY package.json package*.json* ./
 # the COPY into the runtime stage fails.
 RUN mkdir -p node_modules && (npm ci --omit=dev || npm install --omit=dev)
 
-# Install the pinned Promptfoo CLI into its own prefix
-RUN npm install --prefix /opt/promptfoo --omit=dev --no-audit --no-fund \
-      "promptfoo@${PROMPTFOO_VERSION}" \
-    && /usr/local/bin/node /opt/promptfoo/node_modules/promptfoo/dist/src/entrypoint.js --version
+# Install the bundled Promptfoo CLI (the runtime has no npm/npx, so it can't be
+# fetched at run time). The version and `overrides` for vulnerable transitive
+# dependencies live in containers/automation-runner/promptfoo/package.json,
+# which Dependabot keeps current.
+COPY containers/automation-runner/promptfoo/package.json /opt/promptfoo/package.json
+RUN cd /opt/promptfoo \
+    && npm install --omit=dev --no-audit --no-fund \
+    && /usr/local/bin/node node_modules/promptfoo/dist/src/entrypoint.js --version \
+    && npm ls cross-spawn ws --all | grep -E 'cross-spawn@|ws@' | sort -u
 
 # Working directory owned by the distroless nonroot user (UID/GID 65532), so
 # results can be written without a mount. Distroless has no shell to chown.

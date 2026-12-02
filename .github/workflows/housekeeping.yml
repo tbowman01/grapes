@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Mark stale issues and PRs
-        uses: actions/stale@v9
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           stale-issue-message: |
@@ -46,31 +46,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Shared with GitLab's label-sync job (scripts/sync-labels.mjs). Creates or
+      # updates labels from .github/labels.yml and never deletes others.
+      # Replaces EndBug/label-sync, whose latest release still targets Node 20.
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
 
       - name: Sync labels
-        uses: EndBug/label-sync@v2
-        with:
-          config-file: .github/labels.yml
-          token: ${{ secrets.GITHUB_TOKEN }}
-          delete-other-labels: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/sync-labels.mjs .github/labels.yml
 
   greeting:
     name: Greet New Contributors
     runs-on: ubuntu-latest
     steps:
       - name: Greet first-time contributors
-        uses: actions/first-interaction@v1
+        uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: |
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
             👋 Welcome to GRAPES Hub! Thanks for opening your first issue.
 
             Please make sure you've provided all the necessary information in the issue template.
             A maintainer will review your issue and respond as soon as possible.
 
             Check out our [Contributing Guide](CONTRIBUTING.md) for more information.
-          pr-message: |
+          pr_message: |
             🎉 Welcome to GRAPES Hub! Thanks for opening your first pull request.
 
             Please make sure:
@@ -86,7 +92,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Remove old artifacts
-        uses: c-hive/gha-remove-artifacts@v1
+        uses: c-hive/gha-remove-artifacts@62c2fbea931baa7dd4a6b73ea5a799984a818f61 # v1.8.0
         with:
           age: '90 days'
           skip-recent: 5
@@ -96,10 +102,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
 
@@ -115,7 +121,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 

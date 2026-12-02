@@ -11,7 +11,7 @@ Get GRAPES Hub up and running on your local machine.
 Before installing GRAPES, ensure you have:
 
 - **Node.js** 26 (current LTS) or higher
-- **Python** 3.10 or higher
+- **Python** 3.11 or higher
 - **Docker** 24.0 or higher
 - **Git** 2.0 or higher
 - **Make** (usually pre-installed on Linux/macOS)
