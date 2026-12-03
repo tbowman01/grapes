@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Guides with worked examples: a no-model smoke test, a baseline regression
+  gate, and a two-model security review comparison (`docs/docs/guides/`)
+- `eval/examples/smoke.yaml` (Promptfoo `echo` provider, no model or API key)
+  and `eval/examples/compare-models.yaml`
+- `EVAL_CONFIG` and `BASELINE` variables for `make eval`, `make eval-local`
+  and `make baseline-compare`
+- Unit tests for the results loader; `make test` / `npm test` now run them
+
+### Fixed
+- `eval/promptfoo.yaml` used keys Promptfoo doesn't recognize (`datasets:`,
+  prompt `content:`, `testConfig:`, provider IDs in `config.model`), so no
+  datasets were evaluated. It now loads all 40 cases through `tests:`
+- Dataset lines are now Promptfoo test cases (`vars`, `assert`, `prompts`):
+  each case checks that the answer names the expected issue and runs only
+  against its own prompt. A malformed line in `code-review-samples.jsonl` is
+  repaired
+- `make report`, `make baseline-compare` and `make cost-report` read real
+  Promptfoo results (via `scripts/lib/eval-results.mjs`) as well as the
+  baseline format; the report escapes test names, and the cost report skips
+  non-result files and splits cost by each row's provider
+- `make eval` passes `OLLAMA_BASE_URL`, `OPENAI_API_KEY` and
+  `ANTHROPIC_API_KEY` into the container when they are set
+- `npm test` was a placeholder that always failed
+- Docs described the old config format and `.env` settings Promptfoo never reads
+
+### Changed
+- Default per-test latency limit raised from 5 s to 30 s, so local models on a
+  CPU don't fail on response time alone
+
 ## [1.1.0] - 2026-12-02
 
 First tagged release since 1.0.0: GitHub + GitLab support, a working

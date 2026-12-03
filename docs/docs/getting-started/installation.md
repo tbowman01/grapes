@@ -131,14 +131,17 @@ nvm use 26
 
 ### Port Conflicts
 
-If Ollama's default port (11434) is in use:
+If Ollama's default port (11434) is in use, start Ollama on another port and
+point Promptfoo at it in `.env`:
 
 ```bash
-# Change port in .env
-OLLAMA_BASE_URL=http://host.docker.internal:11435
+OLLAMA_HOST=127.0.0.1:11435 ollama serve
+# .env
+OLLAMA_BASE_URL=http://localhost:11435
 ```
 
 ## Next Steps
 
+- [Your first evaluation](../guides/first-evaluation) - Check the install with a no-model smoke test
 - [Quick Start Guide](quick-start) - Run your first evaluation
 - [Configuration](configuration) - Detailed configuration options

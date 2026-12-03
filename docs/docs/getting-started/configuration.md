@@ -55,12 +55,23 @@ EVAL_TIMEOUT_MS=60000
 EVAL_MAX_CONCURRENCY=5
 ```
 
+:::note
+These four values are checked by `scripts/ci-validate-env.sh` and shown in CI
+summaries, but Promptfoo doesn't read them. The models, timeouts and
+concurrency an evaluation actually uses are set in `eval/promptfoo.yaml`
+(see [Promptfoo Configuration](#promptfoo-configuration) below).
+:::
+
 ### Provider-Specific Settings
 
 #### Ollama
 ```bash
+# Only needed when Ollama isn't at http://localhost:11434, for example
+# `make eval` with Docker Desktop:
 OLLAMA_BASE_URL=http://host.docker.internal:11434
 ```
+
+See [Providers: Reaching Ollama](../evaluation/providers#reaching-ollama).
 
 #### OpenAI
 ```bash
@@ -84,47 +95,68 @@ SBOM_FORMAT=cyclonedx-json
 
 ## Promptfoo Configuration
 
-Edit `eval/promptfoo.yaml` to customize evaluations:
+Edit `eval/promptfoo.yaml` to customize evaluations. The keys below are standard
+[Promptfoo configuration](https://promptfoo.dev/docs/configuration/reference/).
+To check a config without calling a model, run it against the `echo` provider
+(see [Providers](../evaluation/providers#no-model-at-all-echo)).
 
 ### Add Prompts
 
 ```yaml
 prompts:
-  - id: my-custom-prompt
-    label: 'My Custom Prompt'
-    content: |
+  - id: my-custom-prompt          # test cases select a prompt by this id
+    label: 'My Custom Prompt'     # name shown in reports
+    raw: |
       You are a helpful assistant.
       {{question}}
 ```
 
 ### Configure Providers
 
+`id` is the Promptfoo provider ID; `label` is the name shown in reports.
+
 ```yaml
 providers:
-  # Ollama
-  - id: ollama-llama
+  # Ollama (server address from OLLAMA_BASE_URL, default http://localhost:11434)
+  - id: ollama:chat:llama3.1:8b
     label: 'Ollama Llama 3.1 8B'
     config:
-      model: ollama:chat:llama3.1:8b
-      baseUrl: http://host.docker.internal:11434
       temperature: 0.7
 
-  # OpenAI
-  - id: openai-gpt4
+  # OpenAI (needs OPENAI_API_KEY)
+  - id: openai:<model-id>   # pick from OpenAI's current model list
     label: 'OpenAI'
     config:
-      model: openai:<model-id>   # pick from OpenAI's current model list
       temperature: 0.7
 
-  # Anthropic
-  - id: anthropic-claude
+  # Anthropic (needs ANTHROPIC_API_KEY)
+  - id: anthropic:messages:<model-id>   # pick from Anthropic's current model list
     label: 'Anthropic'
     config:
-      model: anthropic:messages:<model-id>   # pick from Anthropic's current model list
       temperature: 0.7
 ```
 
+### Add Test Cases
+
+Load test cases from JSONL files (one test per line), or write them inline:
+
+```yaml
+tests:
+  - file://datasets/code-review-samples.jsonl
+  - description: 'Explains memoization'
+    vars:
+      question: 'What is memoization?'
+    assert:
+      - type: icontains
+        value: cache
+    prompts: [technical-qa]
+```
+
+See [Datasets](../evaluation/datasets) for the line format.
+
 ### Add Assertions
+
+`defaultTest` assertions apply to every test, in addition to each test's own `assert` list:
 
 ```yaml
 defaultTest:
@@ -134,32 +166,40 @@ defaultTest:
       value: output.length > 50
       metric: 'Response length check'
 
-    # Keyword presence
-    - type: javascript
-      value: output.toLowerCase().includes('security')
-      metric: 'Contains security keyword'
+    # Keyword presence (case-insensitive)
+    - type: icontains
+      value: security
+      metric: 'Mentions security'
 
-    # Latency
+    # Latency (milliseconds)
     - type: latency
-      threshold: 5000
+      threshold: 30000
 
-    # Cost
+    # Cost (USD per test)
     - type: cost
       threshold: 0.50
 
-    # LLM-based grading
+    # LLM-based grading (needs a grading model; see the Promptfoo docs)
     - type: llm-rubric
       value: Response is technically accurate and helpful
 ```
 
-### Set Output Path
+### Output and Concurrency
 
 ```yaml
-outputPath: ./output
+# Results file read by make report / baseline-compare / cost-report
+outputPath: ./output/latest.json
 
-testConfig:
+evaluateOptions:
   maxConcurrency: 3
-  timeout: 30000
+```
+
+`make eval` and `make eval-local` always write `eval/output/latest.json`
+(they pass `-o output/latest.json`), whichever config you run. Choose the
+config with `EVAL_CONFIG`, relative to `eval/`:
+
+```bash
+make eval-local EVAL_CONFIG=examples/smoke.yaml
 ```
 
 ## CI/CD Configuration

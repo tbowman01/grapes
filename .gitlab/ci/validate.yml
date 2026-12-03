@@ -54,6 +54,7 @@ node-tests:
   image: $NODE_IMAGE
   script:
     - node docs/repo-info.test.cjs
+    - node --test 'scripts/lib/*.test.mjs'
     - for f in scripts/*.mjs scripts/lib/*.mjs containers/automation-runner/entrypoint.mjs; do node --check "$f"; done
     - |
       for f in scripts/*.sh scripts/lib/*.sh; do

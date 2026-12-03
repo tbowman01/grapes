@@ -4,27 +4,38 @@
  * Cost Tracking Script for GRAPES Hub
  *
  * Tracks and reports on evaluation costs across providers.
- * Usage: node scripts/cost-tracker.mjs <results-dir>
+ * Usage: node scripts/cost-tracker.mjs <results-dir> [output.json]
+ *
+ * Reads every Promptfoo or GRAPES-format results file in the directory.
  */
 
 import fs from 'fs';
 import path from 'path';
+import { normalizeResults } from './lib/eval-results.mjs';
 
 /**
- * Load all JSON files from directory
+ * Load all evaluation results files from directory. Other JSON files (such as
+ * comparison.json or a previous cost-report.json) are skipped.
  */
 function loadResults(dirPath) {
   const results = [];
 
   try {
-    const files = fs.readdirSync(dirPath);
+    const files = fs.readdirSync(dirPath).sort();
 
     for (const file of files) {
-      if (file.endsWith('.json')) {
-        const filePath = path.join(dirPath, file);
-        const content = fs.readFileSync(filePath, 'utf8');
-        const data = JSON.parse(content);
-        results.push({ file, data });
+      if (!file.endsWith('.json')) continue;
+      const filePath = path.join(dirPath, file);
+      let data;
+      try {
+        data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      } catch (error) {
+        console.warn(`Skipping ${file}: ${error.message}`);
+        continue;
+      }
+      const normalized = normalizeResults(data);
+      if (normalized) {
+        results.push({ file, data: normalized });
       }
     }
   } catch (error) {
@@ -47,18 +58,8 @@ function calculateStats(results) {
   };
 
   for (const { file, data } of results) {
-    const testResults = data.results || [];
-    const provider = data.provider || 'unknown';
-    const date = data.date || new Date().toISOString().split('T')[0];
-
-    // Initialize provider stats
-    if (!stats.byProvider[provider]) {
-      stats.byProvider[provider] = {
-        totalCost: 0,
-        totalTests: 0,
-        avgCost: 0
-      };
-    }
+    const testResults = data.results;
+    const date = data.date;
 
     // Initialize day stats
     if (!stats.byDay[date]) {
@@ -70,6 +71,15 @@ function calculateStats(results) {
 
     for (const result of testResults) {
       const cost = result.cost || 0;
+      const provider = result.provider || data.provider || 'unknown';
+
+      if (!stats.byProvider[provider]) {
+        stats.byProvider[provider] = {
+          totalCost: 0,
+          totalTests: 0,
+          avgCost: 0
+        };
+      }
 
       stats.totalCost += cost;
       stats.totalTests += 1;
@@ -189,7 +199,7 @@ function main() {
   const results = loadResults(resultsDir);
 
   if (results.length === 0) {
-    console.error('No results found in directory');
+    console.error('No evaluation results files found in directory');
     process.exit(1);
   }
 

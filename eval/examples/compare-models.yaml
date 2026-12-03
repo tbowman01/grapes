@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+#
+# Compare two local models on the security review dataset. Every test runs
+# against both providers, and the report shows each row's provider.
+#
+#   ollama pull llama3.1:8b
+#   ollama pull qwen2.5-coder:7b
+#   make eval-local EVAL_CONFIG=examples/compare-models.yaml
+#   make report
+#
+# Used by the "Compare models on security review" guide. Swap in any models
+# you have pulled (`ollama list`), or a hosted provider ID.
+description: 'Security review: compare two local models'
+
+prompts:
+  # Same id as in promptfoo.yaml: each dataset line selects this prompt by id.
+  - id: code-review
+    label: 'Code Review Assistant'
+    raw: |
+      You are an expert code reviewer. Review the following code and provide constructive feedback.
+      Focus on: correctness, performance, security, maintainability, and best practices.
+
+      Code: {{code}}
+
+      Provide your review in a structured format with clear sections.
+
+providers:
+  - id: ollama:chat:llama3.1:8b
+    label: 'Llama 3.1 8B'
+    config:
+      temperature: 0
+  - id: ollama:chat:qwen2.5-coder:7b
+    label: 'Qwen2.5 Coder 7B'
+    config:
+      temperature: 0
+
+tests:
+  - file://../datasets/security-review-samples.jsonl
+
+defaultTest:
+  assert:
+    - type: latency
+      threshold: 60000
+
+outputPath: ../output/latest.json
+
+evaluateOptions:
+  # One request at a time: two local models on one machine compete for memory
+  maxConcurrency: 1
+
+sharing: false

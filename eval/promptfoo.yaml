@@ -1,12 +1,12 @@
-version: 1
-
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
 description: 'GRAPES Hub - AI Model Evaluation Configuration'
 
-# Prompts to test
+# Prompts to test. Each test case picks its prompt by `id` (the `prompts`
+# field in each dataset line), so code cases never run against the Q&A prompt.
 prompts:
-  - id: code-review-prompt
+  - id: code-review
     label: 'Code Review Assistant'
-    content: |
+    raw: |
       You are an expert code reviewer. Review the following code and provide constructive feedback.
       Focus on: correctness, performance, security, maintainability, and best practices.
 
@@ -16,48 +16,40 @@ prompts:
 
   - id: technical-qa
     label: 'Technical Q&A'
-    content: |
+    raw: |
       You are a helpful technical assistant. Answer the following question accurately and concisely.
 
       Question: {{question}}
 
-  - id: summarization
-    label: 'Documentation Summarizer'
-    content: |
-      Summarize the following documentation in 2-3 bullet points, highlighting the key information.
-
-      Documentation: {{text}}
-
-# Test datasets
-datasets:
-  - ./datasets/code-review-samples.jsonl
-  - ./datasets/technical-qa-samples.jsonl
-
-# Model providers to evaluate
+# Model providers to evaluate. `id` is the Promptfoo provider ID.
 providers:
-  # Ollama (local models)
-  - id: ollama-llama
+  # Ollama (local models). Promptfoo reads the server address from the
+  # OLLAMA_BASE_URL environment variable (default http://localhost:11434).
+  - id: ollama:chat:llama3.1:8b
     label: 'Ollama Llama 3.1 8B'
     config:
-      model: ollama:chat:llama3.1:8b
-      baseUrl: http://host.docker.internal:11434
       temperature: 0.7
 
   # OpenAI (uncomment and set OPENAI_API_KEY to use)
-  # - id: openai-gpt4
+  # - id: openai:<model-id>  # see the provider's current model list
   #   label: 'OpenAI'
   #   config:
-  #     model: openai:<model-id>  # see the provider's current model list
   #     temperature: 0.7
 
   # Anthropic (uncomment and set ANTHROPIC_API_KEY to use)
-  # - id: anthropic-claude
+  # - id: anthropic:messages:<model-id>  # see the provider's current model list
   #   label: 'Anthropic'
   #   config:
-  #     model: anthropic:messages:<model-id>  # see the provider's current model list
   #     temperature: 0.7
 
-# Evaluation metrics and assertions
+# Test cases: one JSONL file per capability, one test per line
+tests:
+  - file://datasets/code-review-samples.jsonl
+  - file://datasets/security-review-samples.jsonl
+  - file://datasets/performance-review-samples.jsonl
+  - file://datasets/technical-qa-samples.jsonl
+
+# Assertions every test gets, in addition to its own keyword check
 defaultTest:
   assert:
     # Response quality checks
@@ -69,21 +61,19 @@ defaultTest:
       value: output.split(/\s+/).length > 10
       metric: 'Word count (minimum 10 words)'
 
-    # Latency check (5 second max)
+    # Latency check (30 second max; local models on CPU are slow)
     - type: latency
-      threshold: 5000
+      threshold: 30000
 
-    # Cost tracking
+    # Cost check (per test, in USD; always 0 for local models)
     - type: cost
       threshold: 0.50
 
-# Output configuration
-outputPath: ./output
+# Results file read by `make report`, `make baseline-compare` and `make cost-report`
+outputPath: ./output/latest.json
 
-# Test configuration
-testConfig:
+evaluateOptions:
   maxConcurrency: 3
-  timeout: 30000
 
-# Report generation
+# Never upload results to promptfoo.app
 sharing: false

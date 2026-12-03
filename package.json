@@ -4,7 +4,7 @@
   "description": "Git Remote AI Powered Evaluation Solution - Production-grade template for AI-powered automations on GitHub and GitLab",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test 'scripts/lib/*.test.mjs' && node docs/repo-info.test.cjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "eval": "cd eval && npx promptfoo@latest eval -c promptfoo.yaml"

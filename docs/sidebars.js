@@ -27,6 +27,15 @@ const sidebars = {
     },
     {
       type: 'category',
+      label: 'Guides',
+      items: [
+        'guides/first-evaluation',
+        'guides/regression-gate',
+        'guides/compare-models',
+      ],
+    },
+    {
+      type: 'category',
       label: 'Evaluation',
       items: [
         'evaluation/overview',

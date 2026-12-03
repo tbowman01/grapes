@@ -6,7 +6,20 @@ sidebar_position: 2
 
 Get up and running with GRAPES Hub in minutes.
 
-## Run Your First Evaluation
+## Check Your Setup (no model needed)
+
+Before installing a model, run the smoke test. It uses Promptfoo's `echo`
+provider, so it needs nothing beyond Node.js (or Docker):
+
+```bash
+make eval-local EVAL_CONFIG=examples/smoke.yaml
+make report
+```
+
+All three tests should pass. The [Your first evaluation](../guides/first-evaluation)
+guide walks through this run and what it produces.
+
+## Run Your First Model Evaluation
 
 ### 1. Start Ollama (if using local models)
 
@@ -29,25 +42,32 @@ make eval-local
 make eval
 ```
 
+This runs all 40 test cases in `eval/datasets/` against the model and writes
+`eval/output/latest.json`. If any test fails, Promptfoo exits with status 100,
+so `make` reports an error even though the results file was written.
+
 ### 3. View Results
 
 ```bash
 # Generate HTML report
 make report
 
-# Open in browser
+# Open in browser (xdg-open on Linux)
 open eval/output/report.html
 ```
+
+For a closer look at each response, run `npx promptfoo@latest view` from the
+`eval/` directory to open Promptfoo's own results viewer.
 
 ## Your First Custom Evaluation
 
 ### Create a Dataset
 
-Create `eval/datasets/my-test.jsonl`:
+Create `eval/datasets/my-test.jsonl`, one test case per line:
 
 ```jsonl
-{"question": "What is REST?", "expected": "REST is an architectural style..."}
-{"question": "Explain async/await", "expected": "Async/await is syntax..."}
+{"description": "my-test #1: REST", "vars": {"question": "What is REST?"}, "assert": [{"type": "icontains-any", "value": ["http", "stateless"]}], "prompts": ["technical-qa"]}
+{"description": "my-test #2: async/await", "vars": {"question": "Explain async/await"}, "assert": [{"type": "icontains", "value": "promise"}], "prompts": ["technical-qa"]}
 ```
 
 ### Update Configuration
@@ -55,10 +75,13 @@ Create `eval/datasets/my-test.jsonl`:
 Edit `eval/promptfoo.yaml`:
 
 ```yaml
-datasets:
-  - ./datasets/code-review-samples.jsonl
-  - ./datasets/my-test.jsonl  # Add your dataset
+tests:
+  - file://datasets/code-review-samples.jsonl
+  # ...the other datasets...
+  - file://datasets/my-test.jsonl  # Add your dataset
 ```
+
+See [Datasets](../evaluation/datasets) for every field in the line format.
 
 ### Run Evaluation
 
@@ -108,9 +131,12 @@ make eval-local
 # Create baseline
 cp eval/output/latest.json eval/baselines/baseline-$(date +%Y%m%d).json
 
-# Later, compare against baseline
-make baseline-compare
+# Later, compare against it
+make baseline-compare BASELINE=eval/baselines/baseline-$(date +%Y%m%d).json
 ```
+
+The [Catch a prompt regression](../guides/regression-gate) guide shows this
+gate failing on a real change.
 
 ## Available Make Targets
 
@@ -119,16 +145,16 @@ make help          # Show all available commands
 make setup         # Initial setup
 make image         # Build container image
 make push          # Push image to registry
-make eval          # Run evaluations (Docker)
-make eval-local    # Run evaluations (local)
+make eval          # Run evaluations (Docker; EVAL_CONFIG=... to pick a config)
+make eval-local    # Run evaluations (local; EVAL_CONFIG=... to pick a config)
 make report        # Generate HTML report
 make cost-report   # Generate cost report
-make baseline-compare  # Compare against baseline
+make baseline-compare  # Compare against a baseline (BASELINE=...)
 make sbom          # Generate SBOM
 make scan          # Security scan
 make lint          # Run linter
 make format        # Format code
-make test          # Run tests
+make test          # Run Node and Python unit tests
 make clean         # Clean build artifacts
 ```
 
@@ -166,6 +192,7 @@ See [GitHub & GitLab](../platforms) for the full setup.
 
 ## Next Steps
 
+- [Guides](../guides/first-evaluation) - Worked examples with real use cases
 - [Configuration Guide](configuration) - Customize settings
 - [Evaluation Overview](../evaluation/overview) - Deep dive into evaluations
 - [CI/CD Workflows](../cicd/workflows) - Understand automation

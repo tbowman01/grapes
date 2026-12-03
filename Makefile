@@ -1,4 +1,4 @@
-.PHONY: help provider login image push sbom scan eval report cost-report baseline-compare docs-install docs-dev docs-build clean lint format test
+.PHONY: help provider login image push sbom scan eval eval-local report cost-report baseline-compare docs-install docs-dev docs-build clean lint format test setup
 
 # Load environment variables from .env if it exists
 ifneq (,$(wildcard ./.env))
@@ -15,6 +15,11 @@ IMAGE_NAME ?= grapes/automation-runner
 IMAGE_TAG ?= latest
 
 FULL_IMAGE_NAME = $(IMAGE_REGISTRY)/$(IMAGE_OWNER)/$(IMAGE_NAME):$(IMAGE_TAG)
+
+# Evaluation config (relative to eval/) and baseline used by baseline-compare.
+# Override per run, e.g. `make eval-local EVAL_CONFIG=examples/smoke.yaml`.
+EVAL_CONFIG ?= promptfoo.yaml
+BASELINE ?= eval/baselines/baseline-example.json
 
 help: ## Show this help message
 	@echo "GRAPES Hub - Available Make Targets"
@@ -54,21 +59,25 @@ scan: ## Vulnerability scan with Trivy
 	@echo "Scanning $(FULL_IMAGE_NAME) for vulnerabilities..."
 	trivy image --scanners vuln --severity HIGH,CRITICAL $(FULL_IMAGE_NAME)
 
-eval: ## Run Promptfoo evaluations
-	@echo "Running evaluations..."
+eval: ## Run Promptfoo evaluations in the automation runner image (EVAL_CONFIG=...)
+	@echo "Running evaluations ($(EVAL_CONFIG))..."
 	@# Run as your UID so results can be written to the mounted eval/ directory;
 	@# HOME=/tmp gives Promptfoo a writable config dir for that UID.
+	@# Provider settings are passed through only when set (env or .env).
 	docker run --rm \
 		-v $(PWD)/eval:/work \
 		-w /work \
 		--user $$(id -u):$$(id -g) -e HOME=/tmp \
+		$(if $(OLLAMA_BASE_URL),-e OLLAMA_BASE_URL) \
+		$(if $(OPENAI_API_KEY),-e OPENAI_API_KEY) \
+		$(if $(ANTHROPIC_API_KEY),-e ANTHROPIC_API_KEY) \
 		--network host \
 		$(FULL_IMAGE_NAME) \
-		promptfoo eval -c promptfoo.yaml
+		promptfoo eval -c $(EVAL_CONFIG) -o output/latest.json
 
-eval-local: ## Run evaluations locally (without Docker)
-	@echo "Running evaluations locally..."
-	cd eval && npx --yes promptfoo@latest eval -c promptfoo.yaml
+eval-local: ## Run evaluations locally with npx, without Docker (EVAL_CONFIG=...)
+	@echo "Running evaluations locally ($(EVAL_CONFIG))..."
+	cd eval && npx --yes promptfoo@latest eval -c $(EVAL_CONFIG) -o output/latest.json
 
 report: ## Generate HTML report from latest evaluation results
 	@echo "Generating evaluation report..."
@@ -80,17 +89,17 @@ cost-report: ## Generate cost tracking report
 	node scripts/cost-tracker.mjs eval/output
 	@echo "Cost report generated"
 
-baseline-compare: ## Compare current results against baseline
-	@echo "Comparing against baseline..."
+baseline-compare: ## Compare current results against a baseline (BASELINE=...)
+	@echo "Comparing against baseline $(BASELINE)..."
 	@if [ ! -f eval/output/latest.json ]; then \
 		echo "Error: No latest.json found. Run evaluations first."; \
 		exit 1; \
 	fi
-	@if [ ! -f eval/baselines/baseline-example.json ]; then \
-		echo "Error: No baseline found. Create a baseline first."; \
+	@if [ ! -f "$(BASELINE)" ]; then \
+		echo "Error: Baseline $(BASELINE) not found. Create a baseline first."; \
 		exit 1; \
 	fi
-	node scripts/baseline-compare.mjs eval/output/latest.json eval/baselines/baseline-example.json
+	node scripts/baseline-compare.mjs eval/output/latest.json "$(BASELINE)"
 
 docs-install: ## Install documentation dependencies
 	@echo "Installing documentation dependencies..."
@@ -112,9 +121,10 @@ format: ## Format code with Prettier
 	@echo "Formatting code..."
 	npm run format
 
-test: ## Run tests
+test: ## Run tests (Node script tests and Python unit tests)
 	@echo "Running tests..."
 	npm test
+	python3 -m unittest discover -s tests
 
 clean: ## Clean build artifacts and caches
 	@echo "Cleaning build artifacts..."

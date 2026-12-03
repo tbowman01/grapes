@@ -63,6 +63,9 @@ jobs:
       - name: repo-info unit tests
         run: node docs/repo-info.test.cjs
 
+      - name: Eval results loader unit tests
+        run: node --test 'scripts/lib/*.test.mjs'
+
       - name: Script syntax checks
         run: |
           for f in scripts/*.mjs scripts/lib/*.mjs containers/automation-runner/entrypoint.mjs; do node --check "$f"; done
