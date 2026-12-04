@@ -98,6 +98,7 @@ All are optional; jobs that need one skip with a warning when it is missing.
 | `GITLAB_PUSH_TOKEN` | project access token, `write_repository` | `adr-index` committing back to the default branch |
 | `RENOVATE_TOKEN` | project access token, `api` + `write_repository` | `renovate` |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | provider keys | `evaluate` |
+| `OLLAMA_BASE_URL` | URL of an Ollama server the runner can reach (optional; without one, `evaluate` runs the smoke test) | `evaluate` |
 | `GIT_PUSH_TOKEN` | wiki write access | `scripts/wiki-sync.sh` |
 
 Mark tokens **Masked**, and **Protected** if they should only reach protected

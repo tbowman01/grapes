@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+#
+# Smoke test: runs the whole GRAPES evaluation pipeline without a model or an
+# API key. The `echo` provider returns the rendered prompt as its output, so
+# these tests check the prompt itself, not a model's answer.
+#
+#   make eval-local EVAL_CONFIG=examples/smoke.yaml   # or: make eval EVAL_CONFIG=...
+#   make report
+#
+# Used by the "Your first evaluation" and "Catch a prompt regression" guides.
+description: 'GRAPES smoke test (echo provider, no model needed)'
+
+prompts:
+  - id: security-review
+    label: 'Security Review Prompt'
+    raw: |
+      You are an expert code reviewer.
+      Focus on: security, correctness and maintainability.
+      Name each vulnerability you find and explain how to fix it.
+
+      Code: {{code}}
+
+providers:
+  - id: echo
+    label: 'Echo (no model)'
+
+tests:
+  - description: 'smoke #1: the code under review reaches the prompt'
+    vars:
+      code: 'eval(req.query.code)'
+    assert:
+      - type: icontains
+        value: 'eval(req.query.code)'
+
+  - description: 'smoke #2: the prompt asks for a security review'
+    vars:
+      code: "res.setHeader('Access-Control-Allow-Origin', '*');"
+    assert:
+      - type: icontains
+        value: 'security'
+
+  - description: 'smoke #3: the prompt asks how to fix each finding'
+    vars:
+      code: 'const url = req.query.redirect; res.redirect(url);'
+    assert:
+      - type: icontains
+        value: 'how to fix'
+
+outputPath: ../output/latest.json
+
+sharing: false

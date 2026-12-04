@@ -8,23 +8,22 @@
  */
 
 import fs from 'fs';
-import path from 'path';
 import { createRequire } from 'module';
+import { loadResultsFile } from './lib/eval-results.mjs';
 
 // Provider-neutral repository link (GitHub or GitLab); shared with the docs site.
 const repo = createRequire(import.meta.url)('../docs/repo-info.cjs').getRepoInfo();
 
 /**
- * Load JSON file
+ * Escape text for safe inclusion in HTML (test names come from datasets)
  */
-function loadJSON(filePath) {
-  try {
-    const content = fs.readFileSync(filePath, 'utf8');
-    return JSON.parse(content);
-  } catch (error) {
-    console.error(`Error loading ${filePath}:`, error.message);
-    process.exit(1);
-  }
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /**
@@ -220,12 +219,17 @@ function generateHTML(data) {
       ${results.length > 0 ? results.map((result, index) => `
         <div class="test-result">
           <div class="test-header">
-            <div class="test-name">${result.test || `Test ${index + 1}`}</div>
+            <div class="test-name">${escapeHtml(result.test || `Test ${index + 1}`)}</div>
             <span class="test-badge ${result.success ? 'badge-success' : 'badge-failure'}">
               ${result.success ? '✓ PASS' : '✗ FAIL'}
             </span>
           </div>
           <div class="test-meta">
+            ${result.provider ? `
+            <div class="test-meta-item">
+              <span class="test-meta-label">Provider:</span>
+              <span class="test-meta-value">${escapeHtml(result.provider)}</span>
+            </div>` : ''}
             ${result.score !== undefined ? `
             <div class="test-meta-item">
               <span class="test-meta-label">Score:</span>
@@ -271,7 +275,7 @@ function main() {
 
   console.log(`Loading results from: ${inputPath}`);
 
-  const data = loadJSON(inputPath);
+  const data = loadResultsFile(inputPath);
   const html = generateHTML(data);
 
   try {

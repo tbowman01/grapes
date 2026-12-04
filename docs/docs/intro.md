@@ -30,17 +30,18 @@ cd grapes
 # Set up environment
 make setup
 
-# Build container image
-make image
-
-# Run evaluations
-make eval-local
+# Check the pipeline end to end (no model or API key needed)
+make eval-local EVAL_CONFIG=examples/smoke.yaml
+make report
 ```
+
+Then follow [Your first evaluation](guides/first-evaluation) to see what that
+run produced, and point GRAPES at a real model.
 
 ## Key Features
 
 ### AI-Powered Evaluation
-Automated code reviews and evaluations with 40+ test cases across:
+Automated code reviews and evaluations with 40 test cases across:
 - Code quality and best practices
 - Security vulnerabilities
 - Performance optimization
@@ -71,6 +72,7 @@ GRAPES uses a **containerized architecture** with:
 
 - [Installation Guide](getting-started/installation) - Detailed setup instructions
 - [Quick Start Guide](getting-started/quick-start) - Get running fast
+- [Guides](guides/first-evaluation) - Worked examples: smoke test, regression gate, model comparison
 - [Configuration](getting-started/configuration) - Customize for your needs
 - [Roadmap](roadmap) - See what's coming next
 

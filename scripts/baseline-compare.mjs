@@ -4,26 +4,15 @@
  * Baseline Comparison Script for GRAPES Hub
  *
  * Compares current evaluation results against baseline to detect regressions.
- * Usage: node scripts/baseline-compare.mjs <current-results.json> <baseline.json>
+ * Usage: node scripts/baseline-compare.mjs <current-results.json> <baseline.json> [comparison.json]
+ *
+ * Both files may be Promptfoo results or the GRAPES baseline format.
  */
 
 import fs from 'fs';
-import path from 'path';
+import { loadResultsFile } from './lib/eval-results.mjs';
 
 const THRESHOLD_PERCENTAGE = 10; // Alert if scores differ by more than 10%
-
-/**
- * Load JSON file
- */
-function loadJSON(filePath) {
-  try {
-    const content = fs.readFileSync(filePath, 'utf8');
-    return JSON.parse(content);
-  } catch (error) {
-    console.error(`Error loading ${filePath}:`, error.message);
-    process.exit(1);
-  }
-}
 
 /**
  * Calculate score from results
@@ -158,8 +147,8 @@ function main() {
   console.log(`Loading current results from: ${currentPath}`);
   console.log(`Loading baseline from: ${baselinePath}`);
 
-  const current = loadJSON(currentPath);
-  const baseline = loadJSON(baselinePath);
+  const current = loadResultsFile(currentPath);
+  const baseline = loadResultsFile(baselinePath);
 
   const comparison = compareMetrics(current, baseline);
 

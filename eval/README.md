@@ -6,7 +6,10 @@ This directory contains all AI model evaluation configurations, datasets, and ba
 
 ```
 eval/
-├── promptfoo.yaml         # Main evaluation configuration
+├── promptfoo.yaml         # Main evaluation configuration (all 40 test cases)
+├── examples/
+│   ├── smoke.yaml         # No-model smoke test (echo provider)
+│   └── compare-models.yaml  # Two local models on the security dataset
 ├── datasets/              # Test datasets in JSONL format
 │   ├── code-review-samples.jsonl
 │   ├── technical-qa-samples.jsonl
@@ -17,6 +20,13 @@ eval/
 ```
 
 ## Quick Start
+
+### Check the pipeline (no model needed)
+
+```bash
+make eval-local EVAL_CONFIG=examples/smoke.yaml
+make report
+```
 
 ### Run Evaluations Locally
 
@@ -57,25 +67,21 @@ The main configuration file defines:
 
 ### Adding New Datasets
 
-Create a JSONL file in `datasets/` with this format:
+Create a JSONL file in `datasets/`, one Promptfoo test case per line:
 
 ```jsonl
-{"question": "What is CI/CD?", "expected": "CI/CD stands for..."}
-{"question": "Explain Docker", "expected": "Docker is..."}
+{"description": "qa #1: CI/CD", "vars": {"question": "What is CI/CD?"}, "assert": [{"type": "icontains", "value": "continuous integration"}], "prompts": ["technical-qa"]}
+{"description": "review #1: eval", "vars": {"code": "eval(req.query.code)"}, "assert": [{"type": "icontains-any", "value": ["code execution", "injection"]}], "prompts": ["code-review"]}
 ```
 
-Or for code reviews:
-
-```jsonl
-{"code": "function example() { ... }", "expected": "Review feedback..."}
-```
-
-Then reference it in `promptfoo.yaml`:
+`prompts` names the prompt `id` the case runs against. Then reference the file in `promptfoo.yaml`:
 
 ```yaml
-datasets:
-  - ./datasets/your-new-dataset.jsonl
+tests:
+  - file://datasets/your-new-dataset.jsonl
 ```
+
+See [docs/docs/evaluation/datasets.md](../docs/docs/evaluation/datasets.md) for every field.
 
 ## Available Datasets
 
@@ -117,41 +123,38 @@ datasets:
 
 ## Model Providers
 
+`id` is the Promptfoo provider ID and `label` is the name shown in reports.
+
 ### Ollama (Default)
-Local models via Ollama:
+Local models via Ollama. Promptfoo reads the server address from `OLLAMA_BASE_URL` (default `http://localhost:11434`):
 ```yaml
 providers:
-  - id: ollama-llama
-    config:
-      model: ollama:chat:llama3.1:8b
-      baseUrl: http://host.docker.internal:11434
+  - id: ollama:chat:llama3.1:8b
+    label: 'Ollama Llama 3.1 8B'
 ```
 
 ### OpenAI
 Requires `OPENAI_API_KEY`:
 ```yaml
 providers:
-  - id: openai-gpt4
-    config:
-      model: openai:<model-id>   # pick from OpenAI's current model list
+  - id: openai:<model-id>   # pick from OpenAI's current model list
 ```
 
 ### Anthropic
 Requires `ANTHROPIC_API_KEY`:
 ```yaml
 providers:
-  - id: anthropic-claude
-    config:
-      model: anthropic:messages:<model-id>   # pick from Anthropic's current model list
+  - id: anthropic:messages:<model-id>   # pick from Anthropic's current model list
 ```
 
 ## Metrics and Assertions
 
 ### Default Assertions
+Every test gets these from `defaultTest`, plus its own keyword check from the dataset:
 - Response length check (minimum 50 characters)
 - Word count check (minimum 10 words)
-- Latency check (maximum 5 seconds)
-- Cost tracking (maximum $0.50 per test)
+- Latency check (maximum 30 seconds)
+- Cost check (maximum $0.50 per test)
 
 ### Custom Assertions
 
@@ -175,7 +178,7 @@ defaultTest:
 Generate a visual report:
 ```bash
 make report
-# Opens eval/output/report.html
+# Writes eval/output/report.html; open it in a browser
 ```
 
 Reports include:
@@ -191,10 +194,7 @@ Compare current results against baseline:
 make baseline-compare
 ```
 
-This checks for:
-- Score regressions (>10% decrease)
-- Performance degradation
-- Cost increases
+This fails (exit status 1) when the pass rate drops more than 10% relative to the baseline. Latency and cost are not compared; use the cost report for spend.
 
 ### Cost Tracking
 
@@ -221,7 +221,11 @@ make eval-local
 cp eval/output/latest.json eval/baselines/baseline-$(date +%Y%m%d).json
 ```
 
-Update `Makefile` baseline comparison to use your baseline file.
+Then compare later runs against it:
+
+```bash
+make baseline-compare BASELINE=eval/baselines/baseline-$(date +%Y%m%d).json
+```
 
 ## Best Practices
 
@@ -235,13 +239,17 @@ Update `Makefile` baseline comparison to use your baseline file.
 
 ## Troubleshooting
 
+### Connection refused (Ollama)
+- Check Ollama is running: `curl http://localhost:11434/api/tags`
+- With `make eval` on Docker Desktop, set `OLLAMA_BASE_URL=http://host.docker.internal:11434` in `.env`
+
 ### "Model not found" error
 - Ensure the model is installed (for Ollama: `ollama pull llama3.1:8b`)
 - Check the model name matches exactly
 
 ### Timeout errors
-- Increase `EVAL_TIMEOUT_MS` in `.env`
-- Reduce test concurrency in `promptfoo.yaml`
+- Raise the `latency` threshold in `defaultTest` in `promptfoo.yaml` (local models on a CPU are slow)
+- Lower `evaluateOptions.maxConcurrency` in `promptfoo.yaml`
 
 ### Authentication errors
 - Verify API keys are set: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`

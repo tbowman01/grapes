@@ -92,9 +92,20 @@ python src/main.py
 
 ### Run Evaluation
 ```bash
+# Smoke test: whole pipeline, no model or API key needed
+make eval-local EVAL_CONFIG=examples/smoke.yaml
+make report
+
+# All 40 test cases against a local Ollama model
 make eval-local   # uses npx promptfoo; or `make eval` to run in the container image
 ```
 See [eval/README.md](eval/README.md) for providers and datasets.
+
+### Guides
+Worked examples, each with the problem it solves:
+- [Your first evaluation](docs/docs/guides/first-evaluation.md): check your setup end to end without a model
+- [Catch a prompt regression](docs/docs/guides/regression-gate.md): fail a PR/MR when a prompt change lowers the pass rate
+- [Compare models on security review](docs/docs/guides/compare-models.md): pick the local model that finds the most vulnerabilities
 
 ---
 

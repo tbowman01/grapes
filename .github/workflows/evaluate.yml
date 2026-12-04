@@ -71,14 +71,25 @@ jobs:
       - name: Pull automation runner image
         run: docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
+      # Without a reachable Ollama server every test errors after ~20 minutes
+      # of retries, so fall back to the no-model smoke test. Set the
+      # OLLAMA_BASE_URL repository variable to run the full evaluation.
+      - name: Choose evaluation config
+        id: config
+        env:
+          OLLAMA_BASE_URL: ${{ vars.OLLAMA_BASE_URL }}
+        run: echo "path=$(node scripts/eval-select-config.mjs)" >> "$GITHUB_OUTPUT"
+
       - name: Run Promptfoo evaluations
         working-directory: eval
         env:
           EVAL_MODEL_PROVIDER: ${{ matrix.provider }}
+          EVAL_CONFIG: ${{ steps.config.outputs.path }}
+          OLLAMA_BASE_URL: ${{ vars.OLLAMA_BASE_URL }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          npx --yes promptfoo@latest eval -c promptfoo.yaml
+          npx --yes promptfoo@latest eval -c "$EVAL_CONFIG" -o output/latest.json
         continue-on-error: true
 
       - name: Upload evaluation results
@@ -90,10 +101,16 @@ jobs:
 
       - name: Generate evaluation summary
         if: github.event_name == 'pull_request'
+        env:
+          EVAL_CONFIG: ${{ steps.config.outputs.path }}
         run: |
           echo "## 🧪 Evaluation Results (${{ matrix.provider }})" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Evaluation completed for provider: \`${{ matrix.provider }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "Evaluation completed for provider: \`${{ matrix.provider }}\`, config: \`$EVAL_CONFIG\`" >> $GITHUB_STEP_SUMMARY
+          if [ "$EVAL_CONFIG" != "promptfoo.yaml" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "ℹ️ No Ollama server was reachable, so the no-model smoke test ran instead of the full evaluation. Set the \`OLLAMA_BASE_URL\` repository variable to run it." >> $GITHUB_STEP_SUMMARY
+          fi
           echo "" >> $GITHUB_STEP_SUMMARY
           if [ -f eval/output/latest.json ]; then
             echo "✅ Results available in artifacts" >> $GITHUB_STEP_SUMMARY
@@ -104,11 +121,15 @@ jobs:
       - name: Comment PR with results
         if: github.event_name == 'pull_request'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          EVAL_CONFIG: ${{ steps.config.outputs.path }}
         with:
           script: |
             const fs = require('fs');
             let comment = '## 🧪 AI Evaluation Results\n\n';
             comment += `**Provider:** \`${{ matrix.provider }}\`\n`;
+            comment += `**Config:** \`${process.env.EVAL_CONFIG}\`` +
+              (process.env.EVAL_CONFIG === 'promptfoo.yaml' ? '\n' : ' (no Ollama server reachable: smoke test only)\n');
             comment += `**Status:** Evaluation completed\n\n`;
             comment += '📊 Detailed results are available in the workflow artifacts.\n';
 

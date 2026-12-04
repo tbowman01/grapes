@@ -38,7 +38,9 @@ Other workflows, including the evaluation, pull `:latest`, so a repository needs
 ## AI Model Evaluation
 
 1. `validate-env` runs `scripts/ci-validate-env.sh`.
-2. `evaluate` installs dependencies, pulls the `automation-runner` image and runs `npx promptfoo eval -c promptfoo.yaml` in `eval/`. It does this once per provider in the matrix (currently only `ollama`; see [Providers](../evaluation/providers#providers-in-ci)).
+2. `evaluate` installs dependencies, pulls the `automation-runner` image and runs `npx promptfoo eval` in `eval/`. It does this once per provider in the matrix (currently only `ollama`; see [Providers](../evaluation/providers#providers-in-ci)).
+
+   First, `scripts/eval-select-config.mjs` checks for an Ollama server at the `OLLAMA_BASE_URL` repository variable (default `http://localhost:11434`). If one answers, the job runs the full evaluation (`promptfoo.yaml`). If not, which is the case on GitHub-hosted runners unless you provide a server, it runs the no-model smoke test (`examples/smoke.yaml`) instead, so the job takes seconds rather than about 20 minutes of failed requests. The job summary and PR comment say which config ran.
 3. Results are uploaded as the `eval-results-<provider>` artifact, kept for 30 days. On pull requests, the job also writes a step summary and comments on the PR.
 
 The Promptfoo step uses `continue-on-error`, so failing test cases don't fail the workflow. Review the artifact, or gate on [baseline comparison](../evaluation/reports#baseline-comparison).
@@ -101,6 +103,7 @@ When one of the build, evaluation, security, docs or mirror workflows fails on `
 |--------|---------|
 | `GITHUB_TOKEN` (automatic) | GHCR login, Pages, PR comments, issues, labels |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | AI Model Evaluation, only when a hosted provider is enabled |
+| Variable `OLLAMA_BASE_URL` | AI Model Evaluation, optional: an Ollama server the runner can reach, to run the full evaluation instead of the smoke test |
 | `GITLAB_MIRROR_TOKEN` (+ variable `GITLAB_MIRROR_REPO`) | Mirror to GitLab, optional |
 
 Each workflow declares the minimum `permissions:` it needs. For the GitLab tokens (`GITLAB_API_TOKEN`, `GITLAB_PUSH_TOKEN`, `RENOVATE_TOKEN`) and pipeline schedules, see [Platforms](../platforms).
