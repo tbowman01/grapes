@@ -19,7 +19,12 @@ evaluate:
     paths: [.npm/]
   script:
     - bash scripts/npm-install.sh .
-    - cd eval && npx --yes promptfoo@latest eval -c promptfoo.yaml
+    # Without a reachable Ollama server (OLLAMA_BASE_URL CI/CD variable, or
+    # localhost:11434) every test errors after ~20 minutes of retries, so this
+    # falls back to the no-model smoke test.
+    - EVAL_CONFIG="$(node scripts/eval-select-config.mjs)"
+    - echo "$EVAL_CONFIG" > eval-config.txt
+    - cd eval && npx --yes promptfoo@latest eval -c "$EVAL_CONFIG" -o output/latest.json
   after_script:
     - |
       mkdir -p eval/output
@@ -27,6 +32,12 @@ evaluate:
         echo "## 🧪 AI Evaluation Results"
         echo
         echo "**Provider:** \`${EVAL_MODEL_PROVIDER}\`"
+        EVAL_CONFIG="$(cat eval-config.txt 2>/dev/null || echo unknown)"
+        echo "**Config:** \`${EVAL_CONFIG}\`"
+        if [ "$EVAL_CONFIG" != "promptfoo.yaml" ]; then
+          echo
+          echo "ℹ️ No Ollama server was reachable, so the no-model smoke test ran instead of the full evaluation. Set the \`OLLAMA_BASE_URL\` CI/CD variable to run it."
+        fi
         if [ -f eval/output/latest.json ]; then
           echo "**Status:** results available"
         else

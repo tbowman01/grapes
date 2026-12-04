@@ -104,6 +104,7 @@ rm eval/baselines/smoke-baseline.json
 - **Only the overall pass rate is compared.** A change that fixes one test and breaks another scores the same. Read the report when the number moves.
 - **The threshold is relative.** "More than 10% lower" means relative to the baseline: from 80% you fail below 72%. With few tests, one failure is a large step (1 of 3 is 33%).
 - **Model output varies between runs.** With a real model, two runs of the same prompt can differ by a test or two. Set `temperature: 0` on the provider for steadier comparisons, and treat a borderline failure as a prompt to read the report, not as proof.
+- **CI runs the full evaluation only with a model server.** Without `OLLAMA_BASE_URL` set to a reachable Ollama server, CI runs the smoke test instead (see [Providers in CI](../evaluation/providers#providers-in-ci)), so a baseline comparison there would compare smoke results.
 - **CI doesn't run the comparison yet.** The `AI Model Evaluation` workflow (GitHub) and `evaluate` job (GitLab) upload results but don't call `baseline-compare`. To gate merges, add a step after the evaluation that runs `node scripts/baseline-compare.mjs eval/output/latest.json eval/baselines/<your-baseline>.json`.
 
 ## Next steps

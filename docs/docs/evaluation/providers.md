@@ -85,6 +85,8 @@ Every result row records its provider, so the HTML report and `make cost-report`
 
 The `AI Model Evaluation` workflow (`.github/workflows/evaluate.yml`) runs a matrix over providers and passes `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` from repository secrets.
 
+CI runners have no Ollama server of their own. Unless the `OLLAMA_BASE_URL` repository variable (GitHub) or CI/CD variable (GitLab) points at one the runner can reach, the job runs the no-model smoke test (`eval/examples/smoke.yaml`) instead of the full evaluation, and says so in the job summary.
+
 :::note
 The matrix is currently fixed to `[ollama]`. The workflow's manual-dispatch
 `provider` input is defined but not yet wired into the matrix, so choosing

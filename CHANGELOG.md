@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `EVAL_CONFIG` and `BASELINE` variables for `make eval`, `make eval-local`
   and `make baseline-compare`
 - Unit tests for the results loader; `make test` / `npm test` now run them
+- CI evaluation (GitHub and GitLab) runs the full config only when an Ollama
+  server answers at `OLLAMA_BASE_URL`; otherwise it runs the smoke test in
+  seconds instead of erroring on all 40 cases for ~20 minutes
+  (`scripts/eval-select-config.mjs`)
 
 ### Fixed
 - `eval/promptfoo.yaml` used keys Promptfoo doesn't recognize (`datasets:`,
