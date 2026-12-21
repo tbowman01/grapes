@@ -7,11 +7,11 @@ pytest-cov>=7.1.0
 pytest-asyncio>=1.5.0
 
 # Code Quality
-black>=26.10.1
+black>=26.12.0
 flake8>=7.5.0
-mypy>=2.4.1
+mypy>=2.5.0
 
 # Utilities
-pyyaml>=6.0.4
+pyyaml>=6.0.5
 requests>=2.34.2
 python-dotenv>=1.2.4
